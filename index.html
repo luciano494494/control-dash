@@ -107,9 +107,9 @@ function pose(xc, yc, giro, seg, dir, suave) {
   return new Uint8Array([0x23, X & 255, Y & 255, T & 255, ms >> 8 & 255, ms & 255, (X >> 8 & 0x3f) | (T >> 2 & 0xc0), (Y >> 8 & 0x3f) | (T >> 4 & 0xc0), 2 << 6 | (suave ? 1 : 0) << 5 | dir]);
 }
 // Marcha continua: sigue así hasta la próxima orden. Dos velocidades de 11 bits con signo en 3 bytes.
-// Según bleak-dash y maissan.net: giro positivo = horario. Unidades sin documentar: mm/s supuestos, y 200 de giro = 172 grados/s
+// maissan.net dice giro positivo = horario, pero el Dash real gira al revés (visto el 2026-12-31): positivo = izquierda. Unidades sin documentar: mm/s supuestos, y 200 de giro = 172 grados/s
 function marcha(v, w) { // cm/s y grados/s, w positivo = derecha
-  const e = n => topar(Math.round(n), -1023, 1023) & 0x7ff, V = e(v * 10), W = e(w * 200 / 172);
+  const e = n => topar(Math.round(n), -1023, 1023) & 0x7ff, V = e(v * 10), W = e(-w * 200 / 172);
   return new Uint8Array([2, V & 255, W & 255, V >> 8 | (W >> 8) << 3]);
 }
 const FRENO = new Uint8Array([2, 0, 0, 0]);
@@ -201,6 +201,7 @@ function regular(v, w) { // v y w pedidos ahora; corrige solo si el pedido viene
   if (Math.abs(v - ped.v) > 1.5 || Math.abs(w - ped.w) > 8) ped = { v, w, t: n };
   const dt = (n - ven.t) / 1000; if (dt < .4) return;
   med = { v: ven.d / dt, w: ven.g / dt }; ven = { t: n, d: 0, g: 0 };
+  if (modo === 1 && siguiendo && dt < 1 && n - ped.t > 700 && Math.abs(w) >= 15 && med.w * w < 0 && Math.abs(med.w) > Math.abs(w) * .3) { soltarTodo(); ruta = []; pintar(); return aviso("Frenó solo: Dash gira para el lado contrario al dibujo. Avisale a Claude.") }
   if (dt < 1 && n - ped.t > 1000) { kv = corregir(kv, v, med.v, 4); kw = corregir(kw, w, med.w, 15) }
 }
 function problema() {
@@ -216,7 +217,7 @@ function vigilar() {
   if (movReal) { const m = problema() || (movReal.cm && algo(movReal.cm) ? donde(movReal.cm) : null); if (m) movReal.fin(m) }
   else if (andando) { const m = problema(); if (m) { soltarTodo(); aviso("Frenó solo: " + min(m) + ".") } else if (sentido && algo(sentido)) chocar(sentido) }
 }
-const VERSION = 5, causa = e => { // Bluefy puede rechazar con un número o un texto, sin .message
+const VERSION = 6, causa = e => { // Bluefy puede rechazar con un número o un texto, sin .message
   if (e === undefined || e === null) return "sin detalle";
   if (typeof e !== "object") return "código " + e;
   const t = [e.name, e.message].filter(Boolean).join(": ");
@@ -282,7 +283,7 @@ function pedido() {
 setInterval(() => { // con el Dash real: renueva la marcha
   if (!real() || movReal || corriendo) return;
   const [v, w] = pedido();
-  regular(v, w);
+  regular(v, w); if (modo === 1 && (v || w) && !siguiendo) return;
   if (!v && !w) { if (andando) mandarFreno(); return }
   const m = problema(); if (m) { soltarTodo(); return aviso("No se mueve: " + min(m) + ".") }
   if (impulsoPend) return;
