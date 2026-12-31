@@ -88,7 +88,7 @@ ol{list-style:none;margin:0;padding:0}
     <label id="vel"><span>Velocidad</span><input type="range" id="rapidez" min="5" max="20" step="5"><output id="cuanto"></output></label>
     <section data-p="0"><div class="mandos"><button class="gira" data-gira="-1" aria-label="Girar a la izquierda en el lugar"><svg viewBox="0 0 24 24"><path d="M4 4v5h5M4.6 9A8 8 0 1 1 4 13"/></svg>Girar</button><div id="palanca" tabindex="0" role="application" aria-label="Palanca. También funcionan las flechas del teclado"><div id="bola"></div></div><button class="gira" data-gira="1" aria-label="Girar a la derecha en el lugar"><svg viewBox="0 0 24 24"><path d="M20 4v5h-5M19.4 9A8 8 0 1 0 20 13"/></svg>Girar</button></div>
       <p class="ayuda">Hacia un costado, Dash avanza y dobla. Cuanto más lejos llevás la bola, más rápido va. Los botones Girar lo dan vuelta en el lugar mientras los apretás. Al soltar, frena.</p></section>
-    <section data-p="1"><label id="lugar">Espacio libre alrededor de Dash <select id="espacio"><option value="30">30 cm</option><option value="50">50 cm</option><option value="75">75 cm</option><option value="0">Sin límite</option></select></label><p class="ayuda">Apoyá el dedo en el piso y dibujá el camino desde Dash. Dash frena en el cartel rojo, al final de la línea. Después tocá Seguir. Para corregirlo, dibujá otra vez.</p></section>
+    <section data-p="1"><label id="lugar">Espacio libre alrededor de Dash <select id="espacio"><option value="30">30 cm</option><option value="50">50 cm</option><option value="75">75 cm</option><option value="0">Sin límite</option></select></label><p class="ayuda">Apoyá el dedo en el piso y dibujá el camino desde Dash. Dash frena en el cartel rojo, al final de la línea. El camino queda en líneas rectas: en cada esquina Dash gira en el lugar y después avanza. Después tocá Seguir. Para corregirlo, dibujá otra vez.</p></section>
     <section data-p="2" style="display:grid;gap:10px"><div id="caja"></div>
       <div class="cab2"><h2>Tu programa</h2><button id="borrar">Borrar todo</button></div>
       <p class="ayuda" id="pista"></p><ol id="prog"></ol></section>
@@ -201,7 +201,6 @@ function regular(v, w) { // v y w pedidos ahora; corrige solo si el pedido viene
   if (Math.abs(v - ped.v) > 1.5 || Math.abs(w - ped.w) > 8) ped = { v, w, t: n };
   const dt = (n - ven.t) / 1000; if (dt < .4) return;
   med = { v: ven.d / dt, w: ven.g / dt }; ven = { t: n, d: 0, g: 0 };
-  if (modo === 1 && siguiendo && dt < 1 && n - ped.t > 700 && Math.abs(w) >= 15 && med.w * w < 0 && Math.abs(med.w) > Math.abs(w) * .3) { soltarTodo(); ruta = []; pintar(); return aviso("Frenó solo: Dash gira para el lado contrario al dibujo. Avisale a Claude.") }
   if (dt < 1 && n - ped.t > 1000) { kv = corregir(kv, v, med.v, 4); kw = corregir(kw, w, med.w, 15) }
 }
 function problema() {
@@ -214,10 +213,10 @@ const donde = sen => sen > 0 ? "Hay algo adelante" : "Hay algo atrás";
 let sentido = 0; // hacia dónde va ahora con la palanca o el dibujo
 function vigilar() {
   if (!real()) return;
-  if (movReal) { const m = problema() || (movReal.cm && algo(movReal.cm) ? donde(movReal.cm) : null); if (m) movReal.fin(m) }
+  if (movReal) { const m = problema() || (movReal.cm && algo(movReal.cm) ? donde(movReal.cm) : siguiendo && movReal.cm && saliendo() ? BORDE : null); if (m) movReal.fin(m) }
   else if (andando) { const m = problema(); if (m) { soltarTodo(); aviso("Frenó solo: " + min(m) + ".") } else if (sentido && algo(sentido)) chocar(sentido) }
 }
-const VERSION = 8, causa = e => { // Bluefy puede rechazar con un número o un texto, sin .message
+const VERSION = 9, causa = e => { // Bluefy puede rechazar con un número o un texto, sin .message
   if (e === undefined || e === null) return "sin detalle";
   if (typeof e !== "object") return "código " + e;
   const t = [e.name, e.message].filter(Boolean).join(": ");
@@ -241,25 +240,58 @@ function chocar(sen) {
   sentido = 0;
   if (!tapado) aviso("Frenó solo: " + min(donde(sen)) + ".");
   tapado = true;
-  if (modo === 1) { siguiendo = false; ruta = []; pintar() }
 }
 
 // ---- Lo que piden la palanca y el dibujo: [cm/s, grados/s], giro positivo = derecha ----
 let espacio = lee("tres.esp", 50), centro = [0, 0], recorto = false; if (![30, 50, 75, 0].includes(espacio)) espacio = 50;
 const limite = () => real() && espacio ? espacio - RADIO : Infinity, lejos = p => Math.hypot(p[0] - centro[0], p[1] - centro[1]); // al círculo se le resta el cuerpo de Dash
 const meter = p => { const l = lejos(p), m = limite(); if (l <= m) return p; recorto = true; return [centro[0] + (p[0] - centro[0]) * m / l, centro[1] + (p[1] - centro[1]) * m / l] };
-// Lo que falta del dibujo: [cm, segundos aproximados]. En las esquinas cerradas gira en el lugar, y eso también lleva tiempo
+const BORDE = "Dash llegó al borde del espacio libre", saliendo = () => lejos([x, y]) > limite() + 4 && Math.cos(th * RAD) * (x - centro[0]) + Math.sin(th * RAD) * (y - centro[1]) > 0;
+// Pasa el dibujo a rectas que no se apartan más de 3 cm: menos vueltas para Dash
+function rectas(p, tol = 3) {
+  if (p.length < 3) return p;
+  const [a, b] = [p[0], p[p.length - 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]); let k = 0, peor = tol;
+  for (let i = 1; i < p.length - 1; i++) {
+    const u = l ? topar(((p[i][0] - a[0]) * (b[0] - a[0]) + (p[i][1] - a[1]) * (b[1] - a[1])) / l / l, 0, 1) : 0, d = Math.hypot(p[i][0] - a[0] - u * (b[0] - a[0]), p[i][1] - a[1] - u * (b[1] - a[1]));
+    if (d > peor) { peor = d; k = i }
+  }
+  return k ? [...rectas(p.slice(0, k + 1), tol).slice(0, -1), ...rectas(p.slice(k), tol)] : [a, b];
+}
+function enderezar() { // saca los puntos que quedaron encima de Dash y arma las rectas desde donde está
+  let i = 0; while (i < ruta.length - 1 && Math.hypot(ruta[i][0] - x, ruta[i][1] - y) < RADIO) i++;
+  ruta = rectas([[x, y], ...ruta.slice(i)]).slice(1);
+  if (ruta.length === 1 && Math.hypot(ruta[0][0] - x, ruta[0][1] - y) < 4) ruta = [];
+}
+const MIN_GIRO = 4; // grados; menos que esto no vale la pena girar
+async function seguirCamino() { // en cada recta: gira en el lugar, se queda quieto y recién ahí avanza
+  const yo = corrida, sigue = () => corrida === yo && siguiendo;
+  tapado = false; siguiendo = true; aviso("Siguiendo tu camino."); pintar();
+  let motivo = null;
+  while (ruta.length && !motivo) {
+    const angulo = () => vuelta(Math.atan2(ruta[0][1] - y, ruta[0][0] - x) / RAD - th), dist = () => Math.hypot(ruta[0][0] - x, ruta[0][1] - y);
+    if (dist() < 2) { ruta.shift(); continue }
+    for (let i = 0; i < 2 && !motivo && Math.abs(angulo()) > (i ? 8 : MIN_GIRO); i++) { motivo = await tramo(0, -angulo()); if (!sigue()) return } // el segundo giro solo corrige si quedó lejos
+    if (motivo) break;
+    motivo = await tramo(dist() * Math.cos(angulo() * RAD), 0); if (!sigue()) return;
+    if (!motivo) ruta.shift();
+  }
+  siguiendo = false; ruta = []; tapado = !!motivo && motivo !== BORDE;
+  aviso(motivo ? "Frenó solo: " + min(motivo) + "." : "Llegó al final del camino y frenó." + (real() ? " Para el próximo dibujo, arriba es hacia donde mira tu Dash ahora." : ""));
+  pintar();
+}
+// Lo que falta del dibujo: [cm, segundos aproximados]. Cuenta las rectas, los giros en el lugar y la pausa entre uno y otro
 function falta() {
-  let cm = 0, giros = 0, p = [x, y], a = th;
+  let cm = 0, t = 0, p = [x, y], a = th;
   for (const q of ruta) {
     const l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l < 1) continue;
     const b = Math.atan2(q[1] - p[1], q[0] - p[0]) / RAD, e = Math.abs(vuelta(b - a));
-    if (e > 25) giros += e; cm += l; p = q; a = b;
+    if (e > MIN_GIRO) t += duracion(0, e) + ASIENTA;
+    cm += l; t += duracion(l, 0) + ASIENTA; p = q; a = b;
   }
-  return [cm, cm / VEL() + giros / GIRO() + .5];
+  return [cm, t];
 }
 const segs = n => { n = Math.max(1, Math.round(n)); return n + (n === 1 ? " segundo" : " segundos") };
-const contarCamino = () => { if (modo !== 1 || siguiendo || trazo !== null || ruta.length < 2) return; const [c, t] = falta(); aviso("Camino de " + Math.round(c) + " cm, unos " + segs(t) + (recorto ? ", recortado para que entre en el círculo" : "") + ". Tocá Seguir.") };
+const contarCamino = () => { if (modo !== 1 || siguiendo || trazo !== null || !ruta.length) return; const [c, t] = falta(); aviso("Camino de " + Math.round(c) + " cm, unos " + segs(t) + (recorto ? ", recortado para que entre en el círculo" : "") + ". Tocá Seguir.") };
 setInterval(() => { if (modo === 1 && siguiendo && ruta.length) aviso("Frena en unos " + segs(falta()[1]) + ".") }, 300);
 // Con el Dash real, entre un dibujo y otro la pantalla vuelve a ponerlo al medio mirando para arriba: el error acumulado no pasa al dibujo siguiente.
 // El círculo de espacio libre se corre junto, para que siga marcando el mismo lugar del piso.
@@ -278,22 +310,14 @@ function pedido() {
     if (l > .15) { v = (pal.y > .15 && pal.y > Math.abs(pal.x) * .6 ? -1 : 1) * l * VEL(); w = topar(pal.x / l * v / CURVA / RAD, -CURVA_MAX, CURVA_MAX) }
     w += giraBot * GIRO();
   }
-  if (modo === 1 && siguiendo && lejos([x, y]) > limite() + 4 && (Math.cos(th * RAD) * (x - centro[0]) + Math.sin(th * RAD) * (y - centro[1])) > 0) { siguiendo = false; ruta = []; aviso("Frenó solo: llegó al borde del espacio libre."); pintar() }
-  if (modo === 1 && siguiendo) {
-    while (ruta.length > 1 && Math.hypot(ruta[0][0] - x, ruta[0][1] - y) < 4) ruta.shift();
-    const resta = ruta.length === 1 ? Math.hypot(ruta[0][0] - x, ruta[0][1] - y) : Infinity; // el último punto se busca más justo
-    if (resta < 1.5 || resta < 5 && Math.abs(vuelta(Math.atan2(ruta[0][1] - y, ruta[0][0] - x) / RAD - th)) > 60) ruta = [];
-    if (!ruta.length) { siguiendo = false; aviso("Llegó al final del camino y frenó." + (real() ? " Para el próximo dibujo, arriba es hacia donde mira tu Dash ahora." : "")); pintar() }
-    else { const e = vuelta(Math.atan2(ruta[0][1] - y, ruta[0][0] - x) / RAD - th); w = topar(e * 3, -GIRO(), GIRO()); v = Math.abs(e) > 25 ? 0 : Math.min(VEL(), Math.max(4, falta()[0] * 1.5)) }
-  }
-  if (v && algo(v)) { chocar(v); v = 0; if (modo === 1) w = 0 } else if (v) tapado = false;
+  if (v && algo(v)) { chocar(v); v = 0 } else if (v) tapado = false;
   sentido = Math.sign(v);
   return [v, w];
 }
 setInterval(() => { // con el Dash real: renueva la marcha
   if (!real() || movReal || corriendo) return;
   const [v, w] = pedido();
-  regular(v, w); if (modo === 1 && (v || w) && !siguiendo) return;
+  regular(v, w);
   if (!v && !w) { if (andando) mandarFreno(); return }
   const m = problema(); if (m) { soltarTodo(); return aviso("No se mueve: " + min(m) + ".") }
   if (impulsoPend) return;
@@ -337,7 +361,7 @@ function pintar() {
   document.querySelectorAll(".gira").forEach(b => b.classList.toggle("on", +b.dataset.gira === giraBot));
   $("rapidez").max = TOPE(); $("rapidez").value = VEL(); $("cuanto").textContent = VEL() + " cm/s"; $("rapidez").disabled = corriendo;
   $("ir").hidden = modo === 0; $("ir").textContent = modo === 1 ? "Seguir" : "Empezar";
-  $("ir").disabled = modo === 1 ? ruta.length < 2 || siguiendo : corriendo || !$("prog").children.length;
+  $("ir").disabled = modo === 1 ? !ruta.length || trazo !== null || siguiendo : corriendo || !$("prog").children.length;
   $("prog").inert = $("caja").inert = corriendo; $("borrar").disabled = corriendo || !$("prog").children.length;
 }
 
@@ -364,7 +388,7 @@ function dibujar() {
   if (ruta.length) {
     g.strokeStyle = osc ? "#7fb4ff" : "#0b5fd6"; g.lineWidth = 2.6; g.lineCap = g.lineJoin = "round"; g.setLineDash([5, 4]);
     g.beginPath(); g.moveTo(x, y); ruta.forEach(p => g.lineTo(...p)); g.stroke(); g.setLineDash([]);
-    if (ruta.length > 1 || siguiendo) { // dónde frena
+    if (ruta.length) { // dónde frena
       const [a, b] = ruta[ruta.length - 1], n = Math.round(falta()[0]) + " cm", mx = topar(a, 24, AN - 24), my = topar(b < 24 ? b + 15 : b - 15, 8, AL - 8);
       circ(a, b, 5, "#d6361f"); circ(a, b, 2, "#fff");
       g.fillStyle = "#d6361f"; g.beginPath(); g.rect(mx - 23, my - 6.5, 46, 13); g.fill();
@@ -385,9 +409,9 @@ function dibujar() {
     }
   }
   g.save(); g.translate(x, y); g.rotate(th * RAD);
-  circ(-4, -7, 6, "#1c9ab4"); circ(-4, 7, 6, "#1c9ab4"); circ(5, 0, 5, "#1c9ab4"); circ(-4, -9, 2.6, "#f08a24"); circ(-4, 9, 2.6, "#f08a24");
+  for (const [a, b] of [[-7.5, 0], [3.5, -6.8], [3.5, 6.8]]) { circ(a, b, 6.2, "#1f6f66"); circ(a, b, 5.6, "#45a698"); circ(a - 1.2, b - 1.2, 2, "#74c4b8") }
   if (tapado) { g.strokeStyle = "#d6361f"; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, 14, -.7, .7); g.stroke() }
-  g.rotate(-cab * RAD); circ(0, -7, 2.4, luz); circ(0, 7, 2.4, luz); circ(0, 0, 7.5, "#27b7d3"); circ(4, 0, 3.4, "#12262c"); circ(5, 0, 1.6, "#fff");
+  g.rotate(-cab * RAD); circ(0, -4.9, 1.7, luz); circ(0, 4.9, 1.7, luz); circ(0, 0, 5.2, "#1f6f66"); circ(0, 0, 4.7, "#3a8f86"); circ(3.2, 0, 3, "#f0582a"); circ(3.8, 0, 2, "#e9dcd6"); circ(4.3, 0, 1.2, "#12262c");
   g.restore();
 }
 function simular(dt) {
@@ -423,7 +447,7 @@ $("espacio").value = espacio;
 $("espacio").onchange = e => { espacio = +e.target.value; guarda("tres.esp", espacio); if (real()) { soltarTodo(); ruta = []; pintar(); aviso(espacio ? "Dash no sale del círculo rojo." : "Sin límite: mirá bien el final antes de tocar Seguir.") } };
 cv.onpointerdown = e => { if (modo !== 1) return; if (siguiendo) soltarTodo(); cv.setPointerCapture(e.pointerId); trazo = e.pointerId; recorto = false; ruta = [enPiso(e)]; pintar() };
 cv.onpointermove = e => { if (trazo !== e.pointerId) return; const p = enPiso(e), u = ruta[ruta.length - 1]; if (u && Math.hypot(p[0] - u[0], p[1] - u[1]) > 4) { ruta.push(p); pintar() } };
-cv.onpointerup = cv.onpointercancel = e => { if (trazo === null || e.pointerId !== trazo) return; const p = enPiso(e), u = ruta[ruta.length - 1]; if (e.type === "pointerup" && u && Math.hypot(p[0] - u[0], p[1] - u[1]) > .5) ruta.push(p); trazo = null; pintar(); contarCamino() }; // guarda justo donde se levantó el dedo
+cv.onpointerup = cv.onpointercancel = e => { if (trazo === null || e.pointerId !== trazo) return; const p = enPiso(e), u = ruta[ruta.length - 1]; if (e.type === "pointerup" && u && Math.hypot(p[0] - u[0], p[1] - u[1]) > .5) ruta.push(p); trazo = null; enderezar(); pintar(); contarCamino() }; // guarda justo donde se levantó el dedo
 
 // ---- Bloques ----
 const cms = [10, 20, 30, 40, 50], grs = [15, 30, 45, 90, 180];
@@ -612,7 +636,7 @@ function elegir(i) {
 }
 $("modos").onclick = e => { const b = e.target.closest("button"); if (b) elegir(+b.dataset.m) };
 $("otra").onclick = empezar;
-$("ir").onclick = () => { if (modo === 2) return correr(); if (ruta.length > 1) { tapado = false; siguiendo = true; aviso("Siguiendo tu camino."); pintar() } };
+$("ir").onclick = () => { if (modo === 2) return correr(); if (ruta.length && !siguiendo) { enderezar(); if (ruta.length) seguirCamino(); else pintar() } };
 $("frenar").onpointerdown = frenar;
 $("frenar").onclick = e => { if (e.detail === 0) frenar() };
 $("via").onclick = otraVia;
