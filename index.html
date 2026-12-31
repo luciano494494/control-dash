@@ -127,8 +127,8 @@ const LADOS = { izquierda: 45, centro: 0, derecha: -45 };
 const lee = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } };
 const guarda = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} };
 const dormir = ms => new Promise(r => setTimeout(r, ms));
-let rapidez = lee("tres.vel", 10); if (![5, 10, 15, 20].includes(rapidez)) rapidez = 10;
-const VEL = () => rapidez, GIRO = () => 30 + rapidez * 3; // cm/s y grados/s: iguales en el simulador y en el Dash real
+let rapidez = lee("tres.vel", 10); if (![5, 10, 15, 20, 25, 30, 35, 40].includes(rapidez)) rapidez = 10;
+const TOPE = () => modo === 0 ? 40 : 20, VEL = () => Math.min(rapidez, TOPE()), GIRO = () => 30 + Math.min(VEL(), 20) * 3, CURVA_MAX = 120; // cm/s y grados/s: iguales en el simulador y en el Dash real
 const duracion = (cm, g) => Math.max(Math.abs(cm) / VEL(), Math.abs(g) / GIRO(), .5), ASIENTA = .6;
 let giraBot = 0, giraDedo = null, vista = [], foco = null;
 let modo = topar(lee("tres.modo", 0) | 0, 0, 2);
@@ -209,7 +209,7 @@ function problema() {
   if (Date.now() - Math.min(s.tCuerpo, s.tRuedas) > VIEJO) return "No llegan datos de los sensores";
   return null;
 }
-const algo = sen => real() ? (sen > 0 ? s.adelante : s.atras) >= UMBRAL : rayos(sen);
+const algo = sen => real() ? (sen > 0 ? s.adelante : s.atras) >= (VEL() > 20 ? 6 : UMBRAL) /* rápido: frena con la primera señal */ : rayos(sen);
 const donde = sen => sen > 0 ? "Hay algo adelante" : "Hay algo atrás";
 let sentido = 0; // hacia dónde va ahora con la palanca o el dibujo
 function vigilar() {
@@ -217,7 +217,7 @@ function vigilar() {
   if (movReal) { const m = problema() || (movReal.cm && algo(movReal.cm) ? donde(movReal.cm) : null); if (m) movReal.fin(m) }
   else if (andando) { const m = problema(); if (m) { soltarTodo(); aviso("Frenó solo: " + min(m) + ".") } else if (sentido && algo(sentido)) chocar(sentido) }
 }
-const VERSION = 6, causa = e => { // Bluefy puede rechazar con un número o un texto, sin .message
+const VERSION = 7, causa = e => { // Bluefy puede rechazar con un número o un texto, sin .message
   if (e === undefined || e === null) return "sin detalle";
   if (typeof e !== "object") return "código " + e;
   const t = [e.name, e.message].filter(Boolean).join(": ");
@@ -265,7 +265,7 @@ function pedido() {
   let v = 0, w = 0;
   if (modo === 0) { // la distancia al centro es la velocidad; el costado dobla. Solo va para atrás si la bola está claramente abajo
     const l = Math.hypot(pal.x, pal.y);
-    if (l > .15) { v = (pal.y > .15 && pal.y > Math.abs(pal.x) * .6 ? -1 : 1) * l * VEL(); w = pal.x / l * v / CURVA / RAD }
+    if (l > .15) { v = (pal.y > .15 && pal.y > Math.abs(pal.x) * .6 ? -1 : 1) * l * VEL(); w = topar(pal.x / l * v / CURVA / RAD, -CURVA_MAX, CURVA_MAX) }
     w += giraBot * GIRO();
   }
   if (modo === 1 && siguiendo && lejos([x, y]) > limite() + 4 && (Math.cos(th * RAD) * (x - centro[0]) + Math.sin(th * RAD) * (y - centro[1])) > 0) { siguiendo = false; ruta = []; aviso("Frenó solo: llegó al borde del espacio libre."); pintar() }
@@ -325,7 +325,7 @@ function pintar() {
   $("conectar").textContent = real() ? "Desconectar" : "Conectar"; $("conectar").disabled = conectando;
   $("bola").style.transform = `translate(${pal.x * 62}px,${pal.y * 62}px)`;
   document.querySelectorAll(".gira").forEach(b => b.classList.toggle("on", +b.dataset.gira === giraBot));
-  $("rapidez").value = rapidez; $("cuanto").textContent = rapidez + " cm/s"; $("rapidez").disabled = corriendo;
+  $("rapidez").max = TOPE(); $("rapidez").value = VEL(); $("cuanto").textContent = VEL() + " cm/s"; $("rapidez").disabled = corriendo;
   $("ir").hidden = modo === 0; $("ir").textContent = modo === 1 ? "Seguir" : "Empezar";
   $("ir").disabled = modo === 1 ? ruta.length < 2 || siguiendo : corriendo || !$("prog").children.length;
   $("prog").inert = $("caja").inert = corriendo; $("borrar").disabled = corriendo || !$("prog").children.length;
