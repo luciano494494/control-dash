@@ -19,18 +19,18 @@ header{background:var(--sky);color:#fff;padding:12px 16px}
 h1{font-size:23px;line-height:1.1;margin:0}#estado{margin:2px 0 0;font-size:15px}
 h2{font-size:17px;margin:0}
 button{min-height:46px;border:0;border-radius:12px;background:var(--soft);color:var(--ink);font-size:16px;font-weight:600;padding:8px 12px;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-button:focus-visible,select:focus-visible,#palanca:focus-visible{outline:3px solid #f08a24;outline-offset:2px}
+button:focus-visible,select:focus-visible,#palanca:focus-visible,#mirar:focus-visible{outline:3px solid #f08a24;outline-offset:2px}
 button:disabled{opacity:.45;cursor:not-allowed}
 .tit button{background:#fff;color:#0d2b33}
-#modos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-#modos button{background:#ffffff26;color:#fff;padding:4px}
+#modos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#modos button{background:#ffffff26;color:#fff;padding:4px 0;font-size:15px}
 #modos button[aria-pressed=true]{background:#fff;color:#0d2b33}
 main{padding:12px 16px 104px;display:grid;gap:12px}
 canvas{display:block;width:100%;border-radius:14px}
 .dibuja canvas{touch-action:none;cursor:crosshair}
 #marco{display:grid;gap:10px}
 .bloq #marco{position:sticky;top:0;z-index:2;background:var(--bg);padding:8px 0;margin:-8px 0}
-.bloq #piso{width:min(100%,264px);margin:0 auto}
+.bloq #piso,.cabe #piso{width:min(100%,264px);margin:0 auto}
 #vel{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;font-weight:600}
 #vel output{min-width:66px;text-align:right}
 #rapidez{width:100%;height:44px;margin:0;accent-color:#f08a24;touch-action:pan-y}
@@ -47,6 +47,12 @@ canvas{display:block;width:100%;border-radius:14px}
 #palanca{width:204px;height:204px;border-radius:50%;background:var(--soft);position:relative;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
 #palanca::before{content:"";position:absolute;inset:18px;border:2px dashed var(--mute);border-radius:50%;opacity:.5}
 #bola{position:absolute;left:62px;top:62px;width:80px;height:80px;border-radius:50%;background:#f08a24;box-shadow:0 4px 0 #b45f0f;pointer-events:none}
+@media(max-width:899px){.cabe #mando{order:-1}}
+#mirar{position:relative;height:172px;border-radius:18px;background:var(--soft);touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-size:14px;color:var(--mute)}
+#mirar::before,#mirar::after{content:"";position:absolute;background:var(--mute);opacity:.35}
+#mirar::before{left:50%;top:32px;bottom:32px;width:2px;margin-left:-1px}#mirar::after{top:50%;left:32px;right:32px;height:2px;margin-top:-1px}
+#mirar span{position:absolute;pointer-events:none}
+#ojo{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:#f08a24;box-shadow:0 4px 0 #b45f0f;pointer-events:none;z-index:1}
 #barra{position:fixed;left:0;right:0;bottom:0;padding:10px 16px calc(12px + env(safe-area-inset-bottom));background:var(--bg);z-index:3}
 #barra .in{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px}
 #barra button{min-height:66px;font-size:23px;font-weight:700;border-radius:16px;color:#fff}
@@ -72,13 +78,13 @@ ol{list-style:none;margin:0;padding:0}
 .asa{touch-action:none!important;cursor:grab!important}
 .f select{justify-self:start;margin-left:10px;font-size:16px;font-weight:600;border:0;border-radius:18px;min-height:36px;padding:4px 10px;background:#fff;color:#0d2b33;max-width:100%}
 [hidden]{display:none!important}
-@media(min-width:900px){.in{max-width:1080px}main{grid-template-columns:3fr 2fr;column-gap:28px;align-items:start}.bloq #piso{width:100%}#marco{position:sticky;top:0}#barra .in{max-width:640px}}
+@media(min-width:900px){.in{max-width:1080px}main{grid-template-columns:3fr 2fr;column-gap:28px;align-items:start}.bloq #piso,.cabe #piso{width:100%}#marco{position:sticky;top:0}#barra .in{max-width:640px}}
 </style>
 </head>
 <body>
 <header><div class="in">
   <div class="tit"><div><h1>Manejar a Dash</h1><p id="estado"></p></div><button id="conectar" hidden>Conectar</button></div>
-  <div id="modos"><button data-m="0">Palanca</button><button data-m="1">Dibujar</button><button data-m="2">Bloques</button></div>
+  <div id="modos"><button data-m="0">Palanca</button><button data-m="1">Dibujar</button><button data-m="2">Bloques</button><button data-m="3">Cabeza</button></div>
 </div></header>
 <main class="in">
   <div id="marco"><div id="linea"><p id="aviso" aria-live="polite"></p><button id="otra">Empezar de nuevo</button></div>
@@ -92,6 +98,9 @@ ol{list-style:none;margin:0;padding:0}
     <section data-p="2" style="display:grid;gap:10px"><div id="caja"></div>
       <div class="cab2"><h2>Tu programa</h2><button id="borrar">Borrar todo</button></div>
       <p class="ayuda" id="pista"></p><ol id="prog"></ol></section>
+    <section data-p="3" style="display:grid;gap:10px"><div id="mirar" tabindex="0" role="application" aria-label="Cabeza de Dash. También funcionan las flechas del teclado"><span style="left:50%;top:6px;transform:translateX(-50%)">Arriba</span><span style="left:50%;bottom:6px;transform:translateX(-50%)">Abajo</span><span style="left:10px;top:calc(50% - 26px)">Izquierda</span><span style="right:10px;top:calc(50% - 26px)">Derecha</span><div id="ojo"></div></div>
+      <div class="cab2"><strong id="mira" aria-live="polite"></strong><button id="alfrente">Mirar al frente</button></div>
+      <p class="ayuda">Llevá la bola hacia donde querés que mire Dash, como si lo vieras desde atrás. Al soltar, la cabeza se queda ahí. Las ruedas no se mueven.</p></section>
   </div>
 </main>
 <div id="barra"><div class="in"><button id="ir" hidden></button><button id="frenar">FRENAR</button></div></div>
@@ -114,6 +123,8 @@ function marcha(v, w) { // cm/s y grados/s, w positivo = derecha
 }
 const FRENO = new Uint8Array([2, 0, 0, 0]);
 const ordCabeza = g => new Uint8Array([6, topar(g, -53, 53) & 255]);
+// Arriba y abajo: de -5 a 10 grados según bleak-dash. No dice cuál es arriba: se supone el positivo, sin confirmar con el Dash real
+const ordInclina = g => new Uint8Array([7, topar(g, -5, 10) & 255]);
 const ordLuces = rgb => [3, 11, 12].map(c => new Uint8Array([c, ...rgb]));
 const delta = (a, b, bits) => { const m = 1 << bits; return ((a - b + m / 2) % m + m) % m - m / 2 };
 // ---- Fin del protocolo ----
@@ -131,8 +142,9 @@ let rapidez = lee("tres.vel", 10); if (![5, 10, 15, 20, 25, 30, 35, 40].includes
 const TOPE = () => modo === 0 ? 40 : 20, VEL = () => Math.min(rapidez, TOPE()), GIRO = () => 30 + Math.min(VEL(), 20) * 3, CURVA_MAX = 120; // cm/s y grados/s: iguales en el simulador y en el Dash real
 const duracion = (cm, g) => Math.max(Math.abs(cm) / VEL(), Math.abs(g) / GIRO(), .5), ASIENTA = .6;
 let giraBot = 0, giraDedo = null, vista = [], foco = null;
-let modo = topar(lee("tres.modo", 0) | 0, 0, 2);
-let x, y, th, luz = "#e9fbff", cab = 0, llego = false, tapado = false; // th en pantalla: positivo = derecha
+let modo = topar(lee("tres.modo", 0) | 0, 0, 3);
+let x, y, th, luz = "#e9fbff", cab = 0, alza = 0, // cab positivo = izquierda, alza positivo = arriba, en grados
+   llego = false, tapado = false; // th en pantalla: positivo = derecha
 let pal = { x: 0, y: 0 }, dedo = null, ruta = [], siguiendo = false, trazo = null, tramoSim = null, corrida = 0, corriendo = false;
 const teclas = new Set();
 const aviso = t => { if ($("aviso").textContent !== t) $("aviso").textContent = t };
@@ -216,7 +228,7 @@ function vigilar() {
   if (movReal) { const m = problema() || (movReal.cm && algo(movReal.cm) ? donde(movReal.cm) : siguiendo && movReal.cm && saliendo() ? BORDE : null); if (m) movReal.fin(m) }
   else if (andando) { const m = problema(); if (m) { soltarTodo(); aviso("Frenó solo: " + min(m) + ".") } else if (sentido && algo(sentido)) chocar(sentido) }
 }
-const VERSION = 10, causa = e => { // Bluefy puede rechazar con un número o un texto, sin .message
+const VERSION = 11, causa = e => { // Bluefy puede rechazar con un número o un texto, sin .message
   if (e === undefined || e === null) return "sin detalle";
   if (typeof e !== "object") return "código " + e;
   const t = [e.name, e.message].filter(Boolean).join(": ");
@@ -349,6 +361,20 @@ const frenar = () => { soltarTodo(); aviso("Frenado.") };
 function ponerLuz(c) { luz = COLORES[c][0]; return real() ? Promise.all(ordLuces(COLORES[c][1]).map(b => enviar(b))) : Promise.resolve() }
 function ponerCabeza(l) { cab = LADOS[l]; return real() ? enviar(ordCabeza(-LADOS[l])) /* en el Dash real, ángulo positivo = derecha */ : Promise.resolve() }
 
+// ---- Modo Cabeza: manda solo la última posición pedida, una orden por vez ----
+const CAB_MAX = 50, ARRIBA = 10, ABAJO = 5;
+let cabDedo = null, cabSucia = false, cabYendo = false;
+function mirarA(c, a) { cab = Math.round(topar(c, -CAB_MAX, CAB_MAX)); alza = Math.round(topar(a, -ABAJO, ARRIBA)); cabSucia = true; pintar(); mandarCabeza() }
+async function mandarCabeza() {
+  if (!real()) { cabSucia = false; return }
+  if (cabYendo) return;
+  cabYendo = true;
+  try { while (cabSucia && real()) { cabSucia = false; await enviar(ordCabeza(-cab)); await enviar(ordInclina(alza)); await dormir(80) } }
+  catch (e) { if (real()) aviso("No salió la orden de la cabeza: " + causa(e) + ".") }
+  finally { cabYendo = false }
+}
+const dondeMira = () => { const t = []; if (cab) t.push(Math.abs(cab) + "° a la " + (cab > 0 ? "izquierda" : "derecha")); if (alza) t.push(Math.abs(alza) + "° hacia " + (alza > 0 ? "arriba" : "abajo")); return t.join(", ") || "Mira al frente" };
+
 function empezar() {
   soltarTodo(); ruta = []; tapado = llego = false;
   [x, y, th] = real() ? [AN / 2, 90, -90] : [28, 122, -90]; centro = [x, y];
@@ -359,8 +385,9 @@ function pintar() {
   $("conectar").textContent = real() ? "Desconectar" : "Conectar"; $("conectar").disabled = conectando;
   $("bola").style.transform = `translate(${pal.x * 62}px,${pal.y * 62}px)`;
   document.querySelectorAll(".gira").forEach(b => b.classList.toggle("on", +b.dataset.gira === giraBot));
+  $("ojo").style.left = `calc(50% - (50% - 32px) * ${cab / CAB_MAX})`; $("ojo").style.top = `calc(50% - (50% - 32px) * ${alza / (alza > 0 ? ARRIBA : ABAJO)})`; $("mira").textContent = dondeMira();
   $("rapidez").max = TOPE(); $("rapidez").value = VEL(); $("cuanto").textContent = VEL() + " cm/s"; $("rapidez").disabled = corriendo;
-  $("ir").hidden = modo === 0; $("ir").textContent = modo === 1 ? "Seguir" : "Empezar";
+  $("ir").hidden = modo === 0 || modo === 3; $("vel").hidden = modo === 3; $("ir").textContent = modo === 1 ? "Seguir" : "Empezar";
   $("ir").disabled = modo === 1 ? !ruta.length || trazo !== null || siguiendo : corriendo || !$("prog").children.length;
   $("prog").inert = $("caja").inert = corriendo; $("borrar").disabled = corriendo || !$("prog").children.length;
 }
@@ -439,6 +466,12 @@ document.querySelectorAll(".gira").forEach(b => {
   b.onpointerup = b.onpointercancel = b.onlostpointercapture = e => { if (e.pointerId === giraDedo) { giraDedo = null; giraBot = 0; if (real() && dedo === null) mandarFreno(); pintar() } };
   b.oncontextmenu = e => e.preventDefault();
 });
+const M = $("mirar"), apunta = e => { const r = M.getBoundingClientRect(), a = topar((e.clientX - r.left - r.width / 2) / (r.width / 2 - 32), -1, 1), b = topar((r.top + r.height / 2 - e.clientY) / (r.height / 2 - 32), -1, 1); mirarA(-a * CAB_MAX, b * (b > 0 ? ARRIBA : ABAJO)) };
+M.onpointerdown = e => { if (cabDedo !== null) return; cabDedo = e.pointerId; M.setPointerCapture(cabDedo); apunta(e) };
+M.onpointermove = e => { if (e.pointerId === cabDedo) apunta(e) };
+M.onpointerup = M.onpointercancel = M.onlostpointercapture = e => { if (e.pointerId === cabDedo) cabDedo = null };
+M.oncontextmenu = e => e.preventDefault();
+$("alfrente").onclick = () => mirarA(0, 0);
 $("rapidez").oninput = e => { rapidez = +e.target.value; guarda("tres.vel", rapidez); pintar(); contarCamino() };
 
 // ---- Dibujar ----
@@ -615,7 +648,7 @@ async function conectar() {
         await dormir(700);
       }
     }
-    conectando = false; car = c; empezar(); avisarLuces("verde");
+    conectando = false; car = c; cab = alza = 0; empezar(); avisarLuces("verde");
   } catch (e) {
     conectando = false; car = null; try { equipo?.gatt.disconnect() } catch {}
     empezar();
@@ -631,7 +664,7 @@ function elegir(i) {
   modo = i; guarda("tres.modo", i); soltarTodo(); ruta = [];
   document.querySelectorAll("#modos button").forEach((b, j) => b.setAttribute("aria-pressed", j === i));
   document.querySelectorAll("[data-p]").forEach(p => p.hidden = +p.dataset.p !== i);
-  document.body.classList.toggle("dibuja", i === 1); document.body.classList.toggle("bloq", i === 2); prever(); pintar();
+  document.body.classList.toggle("dibuja", i === 1); document.body.classList.toggle("bloq", i === 2); document.body.classList.toggle("cabe", i === 3); prever(); pintar();
   if (i === 1 && real() && lejos([x, y]) > limite()) { centro = [x, y]; aviso("El círculo ahora está alrededor de donde quedó Dash. Fijate que tenga ese lugar libre.") } // con la palanca o los bloques se fue del círculo
 }
 $("modos").onclick = e => { const b = e.target.closest("button"); if (b) elegir(+b.dataset.m) };
@@ -648,6 +681,7 @@ addEventListener("keydown", e => {
   if (!e.key.startsWith("Arrow") || e.target.tagName === "SELECT") return;
   const a = e.target.closest?.(".asa");
   if (a) { const li = a.closest(".b"), o = e.key === "ArrowUp" ? li.previousElementSibling : e.key === "ArrowDown" ? li.nextElementSibling : null; if (o) { e.preventDefault(); e.key === "ArrowUp" ? o.before(li) : o.after(li); a.focus(); cambio() } return }
+  if (modo === 3) { e.preventDefault(); return mirarA(cab + 5 * ((e.key === "ArrowLeft") - (e.key === "ArrowRight")), alza + 5 * ((e.key === "ArrowUp") - (e.key === "ArrowDown"))) }
   if (modo === 0 && e.target.id !== "rapidez") { e.preventDefault(); if (!e.repeat) { teclas.add(e.key); conFlechas() } }
 });
 addEventListener("keyup", e => { if (e.key === " " && e.target.tagName !== "SELECT") e.preventDefault(); if (teclas.delete(e.key)) conFlechas() });
