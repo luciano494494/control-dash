@@ -80,6 +80,7 @@ ol{list-style:none;margin:0;padding:0}
 </div></header>
 <main class="in">
   <div id="marco"><div id="linea"><p id="aviso" aria-live="polite"></p><button id="otra">Empezar de nuevo</button></div>
+  <button id="via" hidden>Las luces de Dash no cambiaron</button><p class="ayuda" id="diag" hidden></p>
   <canvas id="piso" role="img" aria-label="Piso visto desde arriba, con Dash"></canvas></div>
   <div id="mando" style="display:grid;gap:10px;align-content:start">
     <label id="vel"><span>Velocidad</span><input type="range" id="rapidez" min="5" max="20" step="5"><output id="cuanto"></output></label>
@@ -144,6 +145,28 @@ function enviar(bytes, urgente) {
     vaciar();
   });
 }
+// Formas de escribir que ofrece el navegador, de la más a la menos probable según lo que dice Dash que admite
+let vias = [], via = 0, cuenta = { ok: 0, mal: 0, ultima: "" };
+const CON = "writeValueWithResponse", SIN = "writeValueWithoutResponse", VIEJA = "writeValue";
+const ordenVias = c => (c.properties?.write ? [CON, VIEJA, SIN] : c.properties?.writeWithoutResponse ? [SIN, VIEJA, CON] : [CON, SIN, VIEJA]).filter(m => typeof c[m] === "function");
+async function elegirVia(c) { // prueba con la orden de frenar, que no mueve nada
+  vias = ordenVias(c); via = 0; cuenta = { ok: 0, mal: 0, ultima: "" };
+  const fallas = [];
+  for (let i = 0; i < vias.length; i++) {
+    try { await conLimite(c[vias[i]](FRENO), 1500); via = i; return } catch (e) { fallas.push(vias[i] + ": " + causa(e)); await dormir(150) }
+  }
+  throw new Error(fallas.join(" / ") || "el navegador no ofrece cómo escribir");
+}
+const avisarLuces = c => ponerLuz(c).then(() => aviso("Las luces de Dash tienen que estar en " + c + ". Si no cambiaron, " + (vias.length > 1 ? "tocá el botón de abajo." : "mandame una captura.")), e => { if (real()) aviso("No salió la orden de las luces: " + causa(e) + ". (versión " + VERSION + ")") });
+function otraVia() {
+  if (!real()) return;
+  via = (via + 1) % vias.length; soltarTodo(); avisarLuces(["verde", "azul", "rojo"][via % 3]);
+}
+setInterval(() => {
+  $("diag").hidden = $("via").hidden = !real(); if (!real()) return;
+  $("via").hidden = vias.length < 2;
+  $("diag").textContent = `Versión ${VERSION}, envío ${via + 1} de ${vias.length} (${vias[via]}). Órdenes: ${cuenta.ok} bien, ${cuenta.mal} con falla${cuenta.ultima ? " (" + cuenta.ultima + ")" : ""}. Sensores: hace ${Math.min(9999, Date.now() - Math.min(s.tCuerpo, s.tRuedas))} ms, adelante ${s.adelante}, atrás ${s.atras}${s.alzado ? ", levantado" : ""}.`;
+}, 400);
 async function vaciar() {
   if (enviando) return;
   enviando = true;
@@ -151,15 +174,13 @@ async function vaciar() {
     const t = cola.shift();
     try {
       if (!car) throw new Error("Dash no está conectado");
-      if (car.properties?.write !== false && car.writeValueWithResponse) await car.writeValueWithResponse(t.bytes);
-      else if (car.properties?.write === false && car.writeValueWithoutResponse) await car.writeValueWithoutResponse(t.bytes);
-      else await car.writeValue(t.bytes);
-      t.ok();
-    } catch (e) { t.mal(e) }
+      await conLimite(car[vias[via]](t.bytes), 800);
+      cuenta.ok++; t.ok();
+    } catch (e) { if (car) { cuenta.mal++; cuenta.ultima = causa(e) } t.mal(e) }
   }
   enviando = false;
 }
-const mandarFreno = () => { andando = false; return enviar(FRENO, true).catch(() => { if (real()) aviso("No pude mandar el freno. Levantá a Dash.") }) };
+const mandarFreno = () => { andando = false; return enviar(FRENO, true).catch(e => { if (real()) aviso("No pude mandar el freno (" + causa(e) + "). Levantá a Dash.") }) };
 function leerCuerpo(v) { s.tCuerpo = Date.now(); s.alzado = !!(v.getUint8(11) & 4); vigilar() }
 function leerRuedas(v) {
   const b = i => v.getUint8(i), n = { yaw: b(13) << 8 | b(12), izq: b(15) << 8 | b(14), der: b(17) << 8 | b(16) }, primera = !s.tRuedas;
@@ -183,7 +204,7 @@ function vigilar() {
   if (movReal) { const m = problema() || (movReal.cm && algo(movReal.cm) ? donde(movReal.cm) : null); if (m) movReal.fin(m) }
   else if (andando) { const m = problema(); if (m) { soltarTodo(); aviso("Frenó solo: " + min(m) + ".") } else if (sentido && algo(sentido)) chocar(sentido) }
 }
-const VERSION = 2, causa = e => { // Bluefy puede rechazar con un número o un texto, sin .message
+const VERSION = 3, causa = e => { // Bluefy puede rechazar con un número o un texto, sin .message
   if (e === undefined || e === null) return "sin detalle";
   if (typeof e !== "object") return "código " + e;
   const t = [e.name, e.message].filter(Boolean).join(": ");
@@ -234,7 +255,7 @@ setInterval(() => { // con el Dash real: renueva el impulso
   const m = problema(); if (m) { soltarTodo(); return aviso("No se mueve: " + min(m) + ".") }
   if (impulsoPend) return;
   andando = impulsoPend = true;
-  enviar(impulso(v, -w, IMPULSO)).catch(() => {}).finally(() => impulsoPend = false);
+  enviar(impulso(v, -w, IMPULSO)).catch(e => { if (real() && andando) aviso("No salió la orden: " + causa(e) + ".") }).finally(() => impulsoPend = false);
 }, CADA);
 setInterval(vigilar, 100);
 
@@ -480,6 +501,8 @@ async function abrir(eq, paso) { // devuelve la característica de órdenes, con
   paso("al esperar los sensores");
   for (let i = 0; i < 40 && !(s.tCuerpo && s.tRuedas); i++) await dormir(100);
   if (!(s.tCuerpo && s.tRuedas)) throw new Error("no llegan datos " + (s.tCuerpo ? "de las ruedas" : s.tRuedas ? "del cuerpo" : "de ningún sensor"));
+  paso("al probar el envío de órdenes");
+  await elegirVia(c);
   if (eq.gatt.connected === false) throw new Error("se cortó la conexión");
   return c;
 }
@@ -517,7 +540,7 @@ async function conectar() {
         await dormir(700);
       }
     }
-    conectando = false; car = c; empezar();
+    conectando = false; car = c; empezar(); avisarLuces("verde");
   } catch (e) {
     conectando = false; car = null; try { equipo?.gatt.disconnect() } catch {}
     if (!eligio) forma = (forma + 1) % FORMAS.length;
@@ -541,6 +564,7 @@ $("otra").onclick = empezar;
 $("ir").onclick = () => { if (modo === 2) return correr(); if (ruta.length > 1) { tapado = false; siguiendo = true; aviso("Siguiendo tu camino."); pintar() } };
 $("frenar").onpointerdown = frenar;
 $("frenar").onclick = e => { if (e.detail === 0) frenar() };
+$("via").onclick = otraVia;
 $("conectar").hidden = !navigator.bluetooth;
 $("conectar").onclick = () => real() ? desconectar() : conectar();
 const conFlechas = () => { const d = k => teclas.has(k) ? 1 : 0; pal = { x: d("ArrowRight") - d("ArrowLeft"), y: d("ArrowDown") - d("ArrowUp") }; pintar() };
