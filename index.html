@@ -34,6 +34,8 @@ canvas{display:block;width:100%;border-radius:14px}
 #vel{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;font-weight:600}
 #vel output{min-width:66px;text-align:right}
 #rapidez{width:100%;height:44px;margin:0;accent-color:#f08a24;touch-action:pan-y}
+#lugar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-weight:600;margin-bottom:10px}
+#espacio{font-size:16px;font-weight:600;min-height:44px;padding:4px 12px;border:0;border-radius:12px;background:var(--soft);color:var(--ink)}
 #linea{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
 #aviso{margin:0;font-weight:700}
 .ayuda{color:var(--mute);font-size:14px;margin:0}
@@ -86,7 +88,7 @@ ol{list-style:none;margin:0;padding:0}
     <label id="vel"><span>Velocidad</span><input type="range" id="rapidez" min="5" max="20" step="5"><output id="cuanto"></output></label>
     <section data-p="0"><div class="mandos"><button class="gira" data-gira="-1" aria-label="Girar a la izquierda en el lugar"><svg viewBox="0 0 24 24"><path d="M4 4v5h5M4.6 9A8 8 0 1 1 4 13"/></svg>Girar</button><div id="palanca" tabindex="0" role="application" aria-label="Palanca. También funcionan las flechas del teclado"><div id="bola"></div></div><button class="gira" data-gira="1" aria-label="Girar a la derecha en el lugar"><svg viewBox="0 0 24 24"><path d="M20 4v5h-5M19.4 9A8 8 0 1 0 20 13"/></svg>Girar</button></div>
       <p class="ayuda">Hacia un costado, Dash avanza y dobla. Cuanto más lejos llevás la bola, más rápido va. Los botones Girar lo dan vuelta en el lugar mientras los apretás. Al soltar, frena.</p></section>
-    <section data-p="1"><p class="ayuda">Apoyá el dedo en el piso y dibujá el camino desde Dash. Después tocá Seguir. Para corregirlo, dibujá otra vez.</p></section>
+    <section data-p="1"><label id="lugar">Espacio libre alrededor de Dash <select id="espacio"><option value="30">30 cm</option><option value="50">50 cm</option><option value="75">75 cm</option><option value="0">Sin límite</option></select></label><p class="ayuda">Apoyá el dedo en el piso y dibujá el camino desde Dash. Dash frena en el cartel rojo, al final de la línea. Después tocá Seguir. Para corregirlo, dibujá otra vez.</p></section>
     <section data-p="2" style="display:grid;gap:10px"><div id="caja"></div>
       <div class="cab2"><h2>Tu programa</h2><button id="borrar">Borrar todo</button></div>
       <p class="ayuda" id="pista"></p><ol id="prog"></ol></section>
@@ -214,7 +216,7 @@ function vigilar() {
   if (movReal) { const m = problema() || (movReal.cm && algo(movReal.cm) ? donde(movReal.cm) : null); if (m) movReal.fin(m) }
   else if (andando) { const m = problema(); if (m) { soltarTodo(); aviso("Frenó solo: " + min(m) + ".") } else if (sentido && algo(sentido)) chocar(sentido) }
 }
-const VERSION = 4, causa = e => { // Bluefy puede rechazar con un número o un texto, sin .message
+const VERSION = 5, causa = e => { // Bluefy puede rechazar con un número o un texto, sin .message
   if (e === undefined || e === null) return "sin detalle";
   if (typeof e !== "object") return "código " + e;
   const t = [e.name, e.message].filter(Boolean).join(": ");
@@ -242,6 +244,22 @@ function chocar(sen) {
 }
 
 // ---- Lo que piden la palanca y el dibujo: [cm/s, grados/s], giro positivo = derecha ----
+let espacio = lee("tres.esp", 50), centro = [0, 0], recorto = false; if (![30, 50, 75, 0].includes(espacio)) espacio = 50;
+const limite = () => real() && espacio ? espacio - RADIO : Infinity, lejos = p => Math.hypot(p[0] - centro[0], p[1] - centro[1]); // al círculo se le resta el cuerpo de Dash
+const meter = p => { const l = lejos(p), m = limite(); if (l <= m) return p; recorto = true; return [centro[0] + (p[0] - centro[0]) * m / l, centro[1] + (p[1] - centro[1]) * m / l] };
+// Lo que falta del dibujo: [cm, segundos aproximados]. En las esquinas cerradas gira en el lugar, y eso también lleva tiempo
+function falta() {
+  let cm = 0, giros = 0, p = [x, y], a = th;
+  for (const q of ruta) {
+    const l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l < 1) continue;
+    const b = Math.atan2(q[1] - p[1], q[0] - p[0]) / RAD, e = Math.abs(vuelta(b - a));
+    if (e > 25) giros += e; cm += l; p = q; a = b;
+  }
+  return [cm, cm / VEL() + giros / GIRO() + .5];
+}
+const segs = n => { n = Math.max(1, Math.round(n)); return n + (n === 1 ? " segundo" : " segundos") };
+const contarCamino = () => { if (modo !== 1 || siguiendo || trazo !== null || ruta.length < 2) return; const [c, t] = falta(); aviso("Camino de " + Math.round(c) + " cm, unos " + segs(t) + (recorto ? ", recortado para que entre en el círculo" : "") + ". Tocá Seguir.") };
+setInterval(() => { if (modo === 1 && siguiendo && ruta.length) aviso("Frena en unos " + segs(falta()[1]) + ".") }, 300);
 function pedido() {
   let v = 0, w = 0;
   if (modo === 0) { // la distancia al centro es la velocidad; el costado dobla. Solo va para atrás si la bola está claramente abajo
@@ -249,10 +267,13 @@ function pedido() {
     if (l > .15) { v = (pal.y > .15 && pal.y > Math.abs(pal.x) * .6 ? -1 : 1) * l * VEL(); w = pal.x / l * v / CURVA / RAD }
     w += giraBot * GIRO();
   }
+  if (modo === 1 && siguiendo && lejos([x, y]) > limite() + 4 && (Math.cos(th * RAD) * (x - centro[0]) + Math.sin(th * RAD) * (y - centro[1])) > 0) { siguiendo = false; ruta = []; aviso("Frenó solo: llegó al borde del espacio libre."); pintar() }
   if (modo === 1 && siguiendo) {
-    while (ruta.length && Math.hypot(ruta[0][0] - x, ruta[0][1] - y) < 4) ruta.shift();
-    if (!ruta.length) { siguiendo = false; aviso("Terminó el camino."); pintar() }
-    else { const e = vuelta(Math.atan2(ruta[0][1] - y, ruta[0][0] - x) / RAD - th); w = topar(e * 3, -GIRO(), GIRO()); v = Math.abs(e) > 25 ? 0 : VEL() }
+    while (ruta.length > 1 && Math.hypot(ruta[0][0] - x, ruta[0][1] - y) < 4) ruta.shift();
+    const resta = ruta.length === 1 ? Math.hypot(ruta[0][0] - x, ruta[0][1] - y) : Infinity; // el último punto se busca más justo
+    if (resta < 1.5 || resta < 5 && Math.abs(vuelta(Math.atan2(ruta[0][1] - y, ruta[0][0] - x) / RAD - th)) > 60) ruta = [];
+    if (!ruta.length) { siguiendo = false; aviso("Llegó al final del camino y frenó."); pintar() }
+    else { const e = vuelta(Math.atan2(ruta[0][1] - y, ruta[0][0] - x) / RAD - th); w = topar(e * 3, -GIRO(), GIRO()); v = Math.abs(e) > 25 ? 0 : Math.min(VEL(), Math.max(4, falta()[0] * 1.5)) }
   }
   if (v && algo(v)) { chocar(v); v = 0; if (modo === 1) w = 0 } else if (v) tapado = false;
   sentido = Math.sign(v);
@@ -295,7 +316,7 @@ function ponerCabeza(l) { cab = LADOS[l]; return real() ? enviar(ordCabeza(LADOS
 
 function empezar() {
   soltarTodo(); ruta = []; tapado = llego = false;
-  [x, y, th] = real() ? [AN / 2, 115, -90] : [28, 122, -90];
+  [x, y, th] = real() ? [AN / 2, 90, -90] : [28, 122, -90]; centro = [x, y];
   aviso(real() ? "Dash está donde lo ves en el dibujo." : "Llevá a Dash hasta la meta naranja."); prever(); pintar();
 }
 function pintar() {
@@ -328,9 +349,16 @@ function dibujar() {
     circ(...META, 13, "#f08a24"); circ(...META, 9, "#fff"); circ(...META, 5, "#f08a24");
     g.fillStyle = osc ? "#fff" : "#4b2c00"; g.font = "700 8.5px system-ui"; g.fillText("Meta", META[0], META[1] + 23);
   }
+  if (modo === 1 && real() && espacio) { g.strokeStyle = "#d6361f"; g.lineWidth = 1.4; g.beginPath(); g.arc(...centro, espacio, 0, 7); g.stroke() }
   if (ruta.length) {
     g.strokeStyle = osc ? "#7fb4ff" : "#0b5fd6"; g.lineWidth = 2.6; g.lineCap = g.lineJoin = "round"; g.setLineDash([5, 4]);
     g.beginPath(); g.moveTo(x, y); ruta.forEach(p => g.lineTo(...p)); g.stroke(); g.setLineDash([]);
+    if (ruta.length > 1 || siguiendo) { // dónde frena
+      const [a, b] = ruta[ruta.length - 1], n = Math.round(falta()[0]) + " cm", mx = topar(a, 24, AN - 24), my = topar(b < 24 ? b + 15 : b - 15, 8, AL - 8);
+      circ(a, b, 5, "#d6361f"); circ(a, b, 2, "#fff");
+      g.fillStyle = "#d6361f"; g.beginPath(); g.rect(mx - 23, my - 6.5, 46, 13); g.fill();
+      g.fillStyle = "#fff"; g.font = "700 8.5px system-ui"; g.textAlign = "center"; g.fillText("Fin: " + n, mx, my + 3);
+    }
   }
   if (modo === 2 && vista.length) {
     const col = osc ? "#7fb4ff" : "#0b5fd6"; g.lineCap = "round"; g.strokeStyle = col; g.lineWidth = 2;
@@ -376,13 +404,15 @@ document.querySelectorAll(".gira").forEach(b => {
   b.onpointerup = b.onpointercancel = b.onlostpointercapture = e => { if (e.pointerId === giraDedo) { giraDedo = null; giraBot = 0; if (real() && dedo === null) mandarFreno(); pintar() } };
   b.oncontextmenu = e => e.preventDefault();
 });
-$("rapidez").oninput = e => { rapidez = +e.target.value; guarda("tres.vel", rapidez); pintar() };
+$("rapidez").oninput = e => { rapidez = +e.target.value; guarda("tres.vel", rapidez); pintar(); contarCamino() };
 
 // ---- Dibujar ----
-const enPiso = e => { const r = cv.getBoundingClientRect(); return [topar((e.clientX - r.left) / r.width * AN, 0, AN), topar((e.clientY - r.top) / r.height * AL, 0, AL)] };
-cv.onpointerdown = e => { if (modo !== 1) return; if (siguiendo) soltarTodo(); cv.setPointerCapture(e.pointerId); trazo = e.pointerId; ruta = [enPiso(e)]; pintar() };
+const enPiso = e => { const r = cv.getBoundingClientRect(); return meter([topar((e.clientX - r.left) / r.width * AN, 0, AN), topar((e.clientY - r.top) / r.height * AL, 0, AL)]) };
+$("espacio").value = espacio;
+$("espacio").onchange = e => { espacio = +e.target.value; guarda("tres.esp", espacio); if (real()) { soltarTodo(); ruta = []; pintar(); aviso(espacio ? "Dash no sale del círculo rojo." : "Sin límite: mirá bien el final antes de tocar Seguir.") } };
+cv.onpointerdown = e => { if (modo !== 1) return; if (siguiendo) soltarTodo(); cv.setPointerCapture(e.pointerId); trazo = e.pointerId; recorto = false; ruta = [enPiso(e)]; pintar() };
 cv.onpointermove = e => { if (trazo !== e.pointerId) return; const p = enPiso(e), u = ruta[ruta.length - 1]; if (u && Math.hypot(p[0] - u[0], p[1] - u[1]) > 4) { ruta.push(p); pintar() } };
-cv.onpointerup = cv.onpointercancel = () => trazo = null;
+cv.onpointerup = cv.onpointercancel = e => { if (trazo === null || e.pointerId !== trazo) return; const p = enPiso(e), u = ruta[ruta.length - 1]; if (e.type === "pointerup" && u && Math.hypot(p[0] - u[0], p[1] - u[1]) > .5) ruta.push(p); trazo = null; pintar(); contarCamino() }; // guarda justo donde se levantó el dedo
 
 // ---- Bloques ----
 const cms = [10, 20, 30, 40, 50], grs = [15, 30, 45, 90, 180];
