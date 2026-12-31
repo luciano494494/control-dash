@@ -183,6 +183,14 @@ function vigilar() {
   if (movReal) { const m = problema() || (movReal.cm && algo(movReal.cm) ? donde(movReal.cm) : null); if (m) movReal.fin(m) }
   else if (andando) { const m = problema(); if (m) { soltarTodo(); aviso("Frenó solo: " + min(m) + ".") } else if (sentido && algo(sentido)) chocar(sentido) }
 }
+const VERSION = 2, causa = e => { // Bluefy puede rechazar con un número o un texto, sin .message
+  if (e === undefined || e === null) return "sin detalle";
+  if (typeof e !== "object") return "código " + e;
+  const t = [e.name, e.message].filter(Boolean).join(": ");
+  if (t) return t;
+  try { const j = JSON.stringify(e); if (j && j !== "{}") return j } catch {}
+  return String(e);
+};
 const min = m => m.startsWith("Dash") ? m : m[0].toLowerCase() + m.slice(1);
 
 // ---- Dash simulado ----
@@ -239,7 +247,7 @@ function tramo(cm, g) { // g positivo = izquierda
     const seg = duracion(cm, g);
     const yo = movReal = { cm, fin: mot => { if (movReal !== yo) return; movReal = null; clearTimeout(yo.r); mandarFreno().then(() => ok(mot)) } };
     yo.r = setTimeout(() => yo.fin(null), (seg + ASIENTA) * 1000);
-    enviar(pose(cm, 0, g, seg, cm > 0 ? 0 : cm < 0 ? 1 : 2, true)).catch(e => yo.fin("No salió la orden: " + e.message));
+    enviar(pose(cm, 0, g, seg, cm > 0 ? 0 : cm < 0 ? 1 : 2, true)).catch(e => yo.fin("No salió la orden: " + causa(e)));
   });
 }
 function soltarTodo() {
@@ -429,7 +437,7 @@ async function correr() {
       li.classList.add("va");
       if (li.dataset.t === "repetir") for (let i = 0; i < v && sigue() && !motivo; i++) await lista(hijos(li));
       else if (li.dataset.t === "esperar") { const f = Date.now() + v * 1000; while (sigue() && Date.now() < f) await dormir(50) }
-      else { try { motivo = await T.f(v) } catch (e) { motivo = "No salió la orden: " + e.message } if (!motivo) await dormir(250) }
+      else { try { motivo = await T.f(v) } catch (e) { motivo = "No salió la orden: " + causa(e) } if (!motivo) await dormir(250) }
       li.classList.remove("va");
       if (motivo) return;
     }
@@ -446,25 +454,77 @@ function cortado() {
   cola.forEach(t => t.mal(new Error("se cortó el Bluetooth"))); cola = [];
   empezar(); aviso("Se cortó la conexión con Dash. Volvió el simulador.");
 }
-async function conectar() {
-  frenar(); conectando = true; pintar(); aviso("Elegí a Dash en la lista.");
-  try {
-    const eq = await navigator.bluetooth.requestDevice({ filters: [{ name: "Dash" }, { services: [SERVICIO] }], optionalServices: [SERVICIO] });
-    if (equipo !== eq) { equipo = eq; eq.addEventListener("gattserverdisconnected", () => { if (car) cortado() }) }
-    const srv = await (await eq.gatt.connect()).getPrimaryService(SERVICIO), c = await srv.getCharacteristic(CAR.orden);
-    s.tCuerpo = s.tRuedas = 0;
-    for (const [id, f] of [[CAR.cuerpo, leerCuerpo], [CAR.ruedas, leerRuedas]]) {
-      const n = await srv.getCharacteristic(id);
-      n.addEventListener("characteristicvaluechanged", e => { if (car || conectando) f(e.target.value) });
-      await n.startNotifications();
+// Formas de pedir la lista de equipos. Si una falla, el próximo toque prueba la siguiente
+const FORMAS = [
+  { filters: [{ services: [SERVICIO] }], optionalServices: [SERVICIO] },
+  { filters: [{ name: "Dash" }], optionalServices: [SERVICIO] },
+  { acceptAllDevices: true, optionalServices: [SERVICIO] },
+];
+let forma = 0;
+const conLimite = (p, ms) => { let r; return Promise.race([p, new Promise((_, mal) => r = setTimeout(() => mal(new Error("no respondió en " + ms / 1000 + " segundos")), ms))]).finally(() => clearTimeout(r)) };
+const comoVista = d => d instanceof DataView ? d : d instanceof ArrayBuffer ? new DataView(d) : new DataView(d.buffer, d.byteOffset, d.byteLength);
+async function abrir(eq, paso) { // devuelve la característica de órdenes, con los sensores ya llegando
+  paso("al conectar con Dash");
+  const srv0 = await conLimite(eq.gatt.connect(), 10000);
+  paso("al pedir los servicios de Dash");
+  const srv = await conLimite((srv0 || eq.gatt).getPrimaryService(SERVICIO), 8000);
+  paso("al abrir el canal de órdenes");
+  const c = await conLimite(srv.getCharacteristic(CAR.orden), 5000);
+  s.tCuerpo = s.tRuedas = 0;
+  for (const [id, f, n] of [[CAR.cuerpo, leerCuerpo, "del cuerpo"], [CAR.ruedas, leerRuedas, "de las ruedas"]]) {
+    paso("al abrir los sensores " + n);
+    const k = await conLimite(srv.getCharacteristic(id), 5000);
+    k.addEventListener("characteristicvaluechanged", e => { const d = e.target?.value ?? k.value; if (d && equipo === eq && (car || conectando)) f(comoVista(d)) });
+    await conLimite(k.startNotifications(), 5000);
+  }
+  paso("al esperar los sensores");
+  for (let i = 0; i < 40 && !(s.tCuerpo && s.tRuedas); i++) await dormir(100);
+  if (!(s.tCuerpo && s.tRuedas)) throw new Error("no llegan datos " + (s.tCuerpo ? "de las ruedas" : s.tRuedas ? "del cuerpo" : "de ningún sensor"));
+  if (eq.gatt.connected === false) throw new Error("se cortó la conexión");
+  return c;
+}
+// Si el pedido falla al instante, la persona no llegó a ver la lista: prueba sola la forma siguiente
+async function pedirEquipo() {
+  const fallas = [];
+  for (let i = 0; ; i++) {
+    const t = Date.now();
+    try { return await navigator.bluetooth.requestDevice(FORMAS[forma]) } catch (e) {
+      if (e?.name === "SecurityError" || e?.name === "NotFoundError" || Date.now() - t > 800) throw e;
+      fallas.push(causa(e));
+      if (i === FORMAS.length - 1) {
+        let hay = null; try { hay = await conLimite(navigator.bluetooth.getAvailability(), 1500) } catch {}
+        throw new Error([...new Set(fallas)].join(" / ") + (hay === false ? ". El Bluetooth está apagado o este navegador no tiene permiso para usarlo" : ""));
+      }
+      forma = (forma + 1) % FORMAS.length;
     }
-    for (let i = 0; i < 20 && !(s.tCuerpo && s.tRuedas); i++) await dormir(100);
-    if (!(s.tCuerpo && s.tRuedas)) throw new Error("no llegan datos de los sensores");
-    if (!eq.gatt.connected) throw new Error("se cortó la conexión");
+  }
+}
+async function conectar() {
+  if (conectando) return;
+  frenar(); conectando = true; pintar(); aviso("Elegí a Dash en la lista.");
+  let donde = "al buscar a Dash", eligio = false;
+  try {
+    const eq = await pedirEquipo();
+    if (!eq?.gatt) throw new Error("la lista no devolvió ningún equipo");
+    eligio = true;
+    if (equipo !== eq) { equipo = eq; eq.addEventListener?.("gattserverdisconnected", () => { if (car && equipo === eq) cortado() }) }
+    let c;
+    for (let i = 1; ; i++) {
+      aviso(i === 1 ? "Conectando con Dash…" : "Conectando con Dash, intento " + i + " de 3…");
+      try { c = await abrir(eq, p => donde = p); break } catch (e) {
+        if (i === 3) throw e;
+        try { eq.gatt.disconnect() } catch {}
+        await dormir(700);
+      }
+    }
     conectando = false; car = c; empezar();
   } catch (e) {
     conectando = false; car = null; try { equipo?.gatt.disconnect() } catch {}
-    empezar(); aviso(e.name === "NotFoundError" ? "No elegiste a Dash. Fijate que esté prendido y sin otra app conectada." : e.name === "SecurityError" ? "Acá el Bluetooth está bloqueado. Esto es solo el simulador." : "No pude conectarme: " + e.message + ".");
+    if (!eligio) forma = (forma + 1) % FORMAS.length;
+    empezar();
+    aviso(e?.name === "SecurityError" ? "Acá el Bluetooth está bloqueado. Esto es solo el simulador."
+      : e?.name === "NotFoundError" ? "No elegiste a Dash. Si no estaba en la lista, tocá Conectar otra vez: busco de otra forma."
+      : "Falló " + donde + ": " + causa(e) + "." + (eligio ? "" : " Tocá Conectar otra vez: busco de otra forma.") + " (versión " + VERSION + ")");
   }
 }
 async function desconectar() { soltarTodo(); await mandarFreno(); car = null; equipo?.gatt.disconnect(); empezar(); aviso("Desconectado. Volvió el simulador.") }
