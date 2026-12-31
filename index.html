@@ -104,10 +104,11 @@ function pose(xc, yc, giro, seg, dir, suave) {
   const e = (n, k, a, b) => topar(Math.round(n * k), a, b), X = e(xc, 10, -8192, 8191), Y = e(yc, 10, -8192, 8191), T = e(giro * RAD, 100, -2048, 2047), ms = e(seg, 1000, 0, 65535);
   return new Uint8Array([0x23, X & 255, Y & 255, T & 255, ms >> 8 & 255, ms & 255, (X >> 8 & 0x3f) | (T >> 2 & 0xc0), (Y >> 8 & 0x3f) | (T >> 4 & 0xc0), 2 << 6 | (suave ? 1 : 0) << 5 | dir]);
 }
-// Tramo cortito que vale por "seguí así": si se corta el Bluetooth, Dash para solo al terminarlo
-function impulso(v, w, seg) { // cm/s y grados/s, w positivo = izquierda
-  const a = w * RAD * seg, d = v * seg, k = Math.abs(a) < 1e-6 ? [d, 0] : [d / a * Math.sin(a), d / a * (1 - Math.cos(a))];
-  return pose(k[0], k[1], w * seg, seg, v > 0 ? 0 : v < 0 ? 1 : 2, false);
+// Marcha continua: sigue así hasta la próxima orden. Dos velocidades de 11 bits con signo en 3 bytes.
+// Según bleak-dash y maissan.net: giro positivo = horario. Unidades sin documentar: mm/s supuestos, y 200 de giro = 172 grados/s
+function marcha(v, w) { // cm/s y grados/s, w positivo = derecha
+  const e = n => topar(Math.round(n), -1023, 1023) & 0x7ff, V = e(v * 10), W = e(w * 200 / 172);
+  return new Uint8Array([2, V & 255, W & 255, V >> 8 | (W >> 8) << 3]);
 }
 const FRENO = new Uint8Array([2, 0, 0, 0]);
 const ordCabeza = g => new Uint8Array([6, topar(g, -53, 53) & 255]);
@@ -116,7 +117,7 @@ const delta = (a, b, bits) => { const m = 1 << bits; return ((a - b + m / 2) % m
 // ---- Fin del protocolo ----
 
 const $ = i => document.getElementById(i);
-const AN = 200, AL = 150, RADIO = 9, ALCANCE = 13, UMBRAL = 15, VIEJO = 600, CUENTAS = 51, IMPULSO = .45, CADA = 150;
+const AN = 200, AL = 150, RADIO = 9, ALCANCE = 13, UMBRAL = 15, VIEJO = 600, CUENTAS = 51, CADA = 150;
 const CURVA = 15; // radio de la curva más cerrada de la palanca, en cm
 const MUEBLES = [[54, 64, 32, 86, "Mueble"], [126, 0, 28, 68, "Cama"]], META = [177, 28];
 const COLORES = { rojo: ["#ff2a1f", [255, 0, 0]], verde: ["#1fc24a", [0, 255, 0]], azul: ["#2563ff", [0, 0, 255]], amarillo: ["#ffb000", [255, 176, 0]], blanco: ["#ffffff", [255, 255, 255]], apagado: ["#33454b", [0, 0, 0]] };
@@ -165,7 +166,7 @@ function otraVia() {
 setInterval(() => {
   $("diag").hidden = $("via").hidden = !real(); if (!real()) return;
   $("via").hidden = vias.length < 2;
-  $("diag").textContent = `Versión ${VERSION}, envío ${via + 1} de ${vias.length} (${vias[via]}). Órdenes: ${cuenta.ok} bien, ${cuenta.mal} con falla${cuenta.ultima ? " (" + cuenta.ultima + ")" : ""}. Sensores: hace ${Math.min(9999, Date.now() - Math.min(s.tCuerpo, s.tRuedas))} ms, adelante ${s.adelante}, atrás ${s.atras}${s.alzado ? ", levantado" : ""}.`;
+  $("diag").textContent = `Versión ${VERSION}, envío ${via + 1} de ${vias.length} (${vias[via]}). Órdenes: ${cuenta.ok} bien, ${cuenta.mal} con falla${cuenta.ultima ? " (" + cuenta.ultima + ")" : ""}. Pedido ${ped.v.toFixed(0)} cm/s y ${ped.w.toFixed(0)}°/s, medido ${med.v.toFixed(0)} y ${med.w.toFixed(0)}, ajuste ${kv.toFixed(2)} y ${kw.toFixed(2)}. Sensores: hace ${Math.min(9999, Date.now() - Math.min(s.tCuerpo, s.tRuedas))} ms, adelante ${s.adelante}, atrás ${s.atras}${s.alzado ? ", levantado" : ""}.`;
 }, 400);
 async function vaciar() {
   if (enviando) return;
@@ -187,9 +188,18 @@ function leerRuedas(v) {
   s.tRuedas = Date.now(); s.adelante = Math.max(b(6), b(7)); s.atras = b(8);
   if (!primera) { // posición estimada con ruedas y giro
     const d = (delta(n.izq, s.izq, 16) + delta(n.der, s.der, 16)) / 2 / CUENTAS;
-    th = vuelta(th - delta(n.yaw, s.yaw, 12) / 1000 / RAD); x += Math.cos(th * RAD) * d; y += Math.sin(th * RAD) * d;
+    const gr = -delta(n.yaw, s.yaw, 12) / 1000 / RAD; ven.d += d; ven.g += gr; th = vuelta(th + gr); x += Math.cos(th * RAD) * d; y += Math.sin(th * RAD) * d;
   }
   Object.assign(s, n); vigilar();
+}
+let kv = 1, kw = 1, ven = { t: 0, d: 0, g: 0 }, med = { v: 0, w: 0 }, ped = { v: 0, w: 0, t: 0 };
+const corregir = (k, quiero, hay, minimo) => Math.abs(quiero) >= minimo && hay * quiero > 0 && Math.abs(hay) > Math.abs(quiero) * .2 ? topar(k * (1 + .4 * topar(quiero / hay - 1, -.5, .5)), .5, 2.5) : k;
+function regular(v, w) { // v y w pedidos ahora; corrige solo si el pedido viene estable
+  const n = Date.now();
+  if (Math.abs(v - ped.v) > 1.5 || Math.abs(w - ped.w) > 8) ped = { v, w, t: n };
+  const dt = (n - ven.t) / 1000; if (dt < .4) return;
+  med = { v: ven.d / dt, w: ven.g / dt }; ven = { t: n, d: 0, g: 0 };
+  if (dt < 1 && n - ped.t > 1000) { kv = corregir(kv, v, med.v, 4); kw = corregir(kw, w, med.w, 15) }
 }
 function problema() {
   if (s.alzado) return "Dash está levantado";
@@ -204,7 +214,7 @@ function vigilar() {
   if (movReal) { const m = problema() || (movReal.cm && algo(movReal.cm) ? donde(movReal.cm) : null); if (m) movReal.fin(m) }
   else if (andando) { const m = problema(); if (m) { soltarTodo(); aviso("Frenó solo: " + min(m) + ".") } else if (sentido && algo(sentido)) chocar(sentido) }
 }
-const VERSION = 3, causa = e => { // Bluefy puede rechazar con un número o un texto, sin .message
+const VERSION = 4, causa = e => { // Bluefy puede rechazar con un número o un texto, sin .message
   if (e === undefined || e === null) return "sin detalle";
   if (typeof e !== "object") return "código " + e;
   const t = [e.name, e.message].filter(Boolean).join(": ");
@@ -248,14 +258,15 @@ function pedido() {
   sentido = Math.sign(v);
   return [v, w];
 }
-setInterval(() => { // con el Dash real: renueva el impulso
+setInterval(() => { // con el Dash real: renueva la marcha
   if (!real() || movReal || corriendo) return;
   const [v, w] = pedido();
+  regular(v, w);
   if (!v && !w) { if (andando) mandarFreno(); return }
   const m = problema(); if (m) { soltarTodo(); return aviso("No se mueve: " + min(m) + ".") }
   if (impulsoPend) return;
   andando = impulsoPend = true;
-  enviar(impulso(v, -w, IMPULSO)).catch(e => { if (real() && andando) aviso("No salió la orden: " + causa(e) + ".") }).finally(() => impulsoPend = false);
+  enviar(marcha(v * kv, w * kw)).catch(e => { if (real() && andando) aviso("No salió la orden: " + causa(e) + ".") }).finally(() => impulsoPend = false);
 }, CADA);
 setInterval(vigilar, 100);
 
@@ -475,13 +486,12 @@ function cortado() {
   cola.forEach(t => t.mal(new Error("se cortó el Bluetooth"))); cola = [];
   empezar(); aviso("Se cortó la conexión con Dash. Volvió el simulador.");
 }
-// Formas de pedir la lista de equipos. Si una falla, el próximo toque prueba la siguiente
+// Formas de pedir la lista de equipos. Si una falla al instante, se prueba la siguiente
 const FORMAS = [
   { filters: [{ services: [SERVICIO] }], optionalServices: [SERVICIO] },
   { filters: [{ name: "Dash" }], optionalServices: [SERVICIO] },
   { acceptAllDevices: true, optionalServices: [SERVICIO] },
 ];
-let forma = 0;
 const conLimite = (p, ms) => { let r; return Promise.race([p, new Promise((_, mal) => r = setTimeout(() => mal(new Error("no respondió en " + ms / 1000 + " segundos")), ms))]).finally(() => clearTimeout(r)) };
 const comoVista = d => d instanceof DataView ? d : d instanceof ArrayBuffer ? new DataView(d) : new DataView(d.buffer, d.byteOffset, d.byteLength);
 async function abrir(eq, paso) { // devuelve la característica de órdenes, con los sensores ya llegando
@@ -508,7 +518,7 @@ async function abrir(eq, paso) { // devuelve la característica de órdenes, con
 }
 // Si el pedido falla al instante, la persona no llegó a ver la lista: prueba sola la forma siguiente
 async function pedirEquipo() {
-  const fallas = [];
+  const fallas = []; let forma = 0;
   for (let i = 0; ; i++) {
     const t = Date.now();
     try { return await navigator.bluetooth.requestDevice(FORMAS[forma]) } catch (e) {
@@ -543,11 +553,10 @@ async function conectar() {
     conectando = false; car = c; empezar(); avisarLuces("verde");
   } catch (e) {
     conectando = false; car = null; try { equipo?.gatt.disconnect() } catch {}
-    if (!eligio) forma = (forma + 1) % FORMAS.length;
     empezar();
     aviso(e?.name === "SecurityError" ? "Acá el Bluetooth está bloqueado. Esto es solo el simulador."
-      : e?.name === "NotFoundError" ? "No elegiste a Dash. Si no estaba en la lista, tocá Conectar otra vez: busco de otra forma."
-      : "Falló " + donde + ": " + causa(e) + "." + (eligio ? "" : " Tocá Conectar otra vez: busco de otra forma.") + " (versión " + VERSION + ")");
+      : e?.name === "NotFoundError" ? "No elegiste a Dash. Si no estaba en la lista, apagalo, prendelo y probá otra vez."
+      : "Falló " + donde + ": " + causa(e) + "." + (eligio ? "" : " Si Dash no estaba en la lista, apagalo, prendelo y probá otra vez.") + " (versión " + VERSION + ")");
   }
 }
 async function desconectar() { soltarTodo(); await mandarFreno(); car = null; equipo?.gatt.disconnect(); empezar(); aviso("Desconectado. Volvió el simulador.") }
@@ -577,6 +586,7 @@ addEventListener("keydown", e => {
 });
 addEventListener("keyup", e => { if (e.key === " " && e.target.tagName !== "SELECT") e.preventDefault(); if (teclas.delete(e.key)) conFlechas() });
 addEventListener("blur", () => { if (teclas.size) { teclas.clear(); conFlechas() } });
+addEventListener("pagehide", () => { if (!equipo) return; const fin = () => { try { equipo.gatt.disconnect() } catch {} }; if (real()) { soltarTodo(); enviar(FRENO, true).then(fin, fin) } else fin() });
 document.addEventListener("visibilitychange", () => { if (document.hidden && (real() || corriendo || siguiendo)) { soltarTodo(); aviso("Frenado porque saliste de la página.") } });
 
 const inicial = lee("tres.prog", null);
