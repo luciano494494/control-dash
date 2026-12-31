@@ -216,7 +216,7 @@ function vigilar() {
   if (movReal) { const m = problema() || (movReal.cm && algo(movReal.cm) ? donde(movReal.cm) : siguiendo && movReal.cm && saliendo() ? BORDE : null); if (m) movReal.fin(m) }
   else if (andando) { const m = problema(); if (m) { soltarTodo(); aviso("Frenó solo: " + min(m) + ".") } else if (sentido && algo(sentido)) chocar(sentido) }
 }
-const VERSION = 9, causa = e => { // Bluefy puede rechazar con un número o un texto, sin .message
+const VERSION = 10, causa = e => { // Bluefy puede rechazar con un número o un texto, sin .message
   if (e === undefined || e === null) return "sin detalle";
   if (typeof e !== "object") return "código " + e;
   const t = [e.name, e.message].filter(Boolean).join(": ");
@@ -347,7 +347,7 @@ function soltarTodo() {
 }
 const frenar = () => { soltarTodo(); aviso("Frenado.") };
 function ponerLuz(c) { luz = COLORES[c][0]; return real() ? Promise.all(ordLuces(COLORES[c][1]).map(b => enviar(b))) : Promise.resolve() }
-function ponerCabeza(l) { cab = LADOS[l]; return real() ? enviar(ordCabeza(LADOS[l])) : Promise.resolve() }
+function ponerCabeza(l) { cab = LADOS[l]; return real() ? enviar(ordCabeza(-LADOS[l])) /* en el Dash real, ángulo positivo = derecha */ : Promise.resolve() }
 
 function empezar() {
   soltarTodo(); ruta = []; tapado = llego = false;
