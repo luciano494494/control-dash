@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Manejar a Dash</title>
+<style>
+:root{color-scheme:light dark;--sky:#0b7d94;--key:#0b7d94;--bg:#fff;--ink:#0d2b33;--soft:#dff1f4;--mute:#47636b;--stop:#d6361f;--mov:#2f6fd6;--ver:#7a48e0;--rep:#ffab19}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--sky:#07353f;--key:#127f96;--bg:#0c1a1e;--ink:#e6f4f7;--soft:#16323a;--mute:#a3bfc6}}
+:root[data-theme=dark]{--sky:#07353f;--key:#127f96;--bg:#0c1a1e;--ink:#e6f4f7;--soft:#16323a;--mute:#a3bfc6}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif;overflow-x:clip}
+h1,h2,button,select,.b{font-family:ui-rounded,"SF Pro Rounded",system-ui,sans-serif}
+header{background:var(--sky);color:#fff;padding:12px 16px}
+.in{max-width:560px;margin:0 auto}
+.tit{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;margin-bottom:10px}
+h1{font-size:23px;line-height:1.1;margin:0}#estado{margin:2px 0 0;font-size:15px}
+h2{font-size:17px;margin:0}
+button{min-height:46px;border:0;border-radius:12px;background:var(--soft);color:var(--ink);font-size:16px;font-weight:600;padding:8px 12px;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button:focus-visible,select:focus-visible,#palanca:focus-visible{outline:3px solid #f08a24;outline-offset:2px}
+button:disabled{opacity:.45;cursor:not-allowed}
+.tit button{background:#fff;color:#0d2b33}
+#modos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#modos button{background:#ffffff26;color:#fff;padding:4px}
+#modos button[aria-pressed=true]{background:#fff;color:#0d2b33}
+main{padding:12px 16px 104px;display:grid;gap:12px}
+canvas{display:block;width:100%;border-radius:14px}
+.dibuja canvas{touch-action:none;cursor:crosshair}
+#marco{display:grid;gap:10px}
+.bloq #marco{position:sticky;top:0;z-index:2;background:var(--bg);padding:8px 0;margin:-8px 0}
+.bloq #piso{width:min(100%,264px);margin:0 auto}
+#vel{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;font-weight:600}
+#vel output{min-width:66px;text-align:right}
+#rapidez{width:100%;height:44px;margin:0;accent-color:#f08a24;touch-action:pan-y}
+#linea{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+#aviso{margin:0;font-weight:700}
+.ayuda{color:var(--mute);font-size:14px;margin:0}
+.mandos{display:grid;grid-template-columns:minmax(0,1fr) 204px minmax(0,1fr);gap:8px;align-items:center;margin-bottom:10px}
+.gira{min-height:132px;padding:4px 2px;font-size:15px;background:var(--key);color:#fff;display:grid;place-items:center;align-content:center;gap:6px;touch-action:none!important}
+.gira svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:350px){.gira{font-size:12px}}
+.gira.on{background:#f08a24;color:#1d1200}
+#palanca{width:204px;height:204px;border-radius:50%;background:var(--soft);position:relative;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
+#palanca::before{content:"";position:absolute;inset:18px;border:2px dashed var(--mute);border-radius:50%;opacity:.5}
+#bola{position:absolute;left:62px;top:62px;width:80px;height:80px;border-radius:50%;background:#f08a24;box-shadow:0 4px 0 #b45f0f;pointer-events:none}
+#barra{position:fixed;left:0;right:0;bottom:0;padding:10px 16px calc(12px + env(safe-area-inset-bottom));background:var(--bg);z-index:3}
+#barra .in{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px}
+#barra button{min-height:66px;font-size:23px;font-weight:700;border-radius:16px;color:#fff}
+#frenar{background:var(--stop)}#ir{background:#18803f}
+#caja{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+#caja button{padding:6px 2px;font-size:14px;color:#fff;min-height:50px}
+.mov{--c:var(--mov)}.verb{--c:var(--ver)}.rep{--c:var(--rep)}
+#caja .mov,#caja .verb{background:var(--c)}#caja .rep{background:var(--c);color:#2b1a00}
+.cab2{display:flex;justify-content:space-between;align-items:center;gap:8px}.cab2 button{min-height:40px}
+ol{list-style:none;margin:0;padding:0}
+#prog{padding:4px 0 10px;min-height:60px}
+.b{position:relative;border-radius:8px;margin-top:3px;color:#fff;font-weight:600}
+.b>.f{display:grid;grid-template-columns:44px auto minmax(0,1fr) 44px;align-items:center;background:var(--c);border-radius:8px;min-height:50px;position:relative}
+.b>.f::after{content:"";position:absolute;left:52px;bottom:-5px;width:26px;height:6px;background:var(--c);border-radius:0 0 6px 6px;z-index:1}
+.b.rep{color:#2b1a00;background:var(--c);padding-bottom:12px}
+.b.rep>ol{margin:0 0 0 12px;min-height:46px;background:var(--bg);border-radius:8px 0 0 8px;padding:3px 0 6px 0}
+.b.rep>ol:empty::before{content:"Poné bloques acá";display:block;padding:11px 14px;color:var(--mute);font-weight:400;font-size:15px}
+.b.dentro>.f{box-shadow:inset 0 0 0 3px #fff}
+.b.va>.f{box-shadow:0 0 0 4px #18a04c}
+.b.lleva{opacity:.4}
+.b.antes{box-shadow:0 -5px 0 #f08a24}.b.luego{box-shadow:0 5px 0 #f08a24}.b.rep>ol.aca{box-shadow:inset 0 0 0 4px #f08a24}
+.f button{background:none;color:inherit;padding:0;min-height:50px;font-size:20px}
+.asa{touch-action:none!important;cursor:grab!important}
+.f select{justify-self:start;margin-left:10px;font-size:16px;font-weight:600;border:0;border-radius:18px;min-height:36px;padding:4px 10px;background:#fff;color:#0d2b33;max-width:100%}
+[hidden]{display:none!important}
+@media(min-width:900px){.in{max-width:1080px}main{grid-template-columns:3fr 2fr;column-gap:28px;align-items:start}.bloq #piso{width:100%}#marco{position:sticky;top:0}#barra .in{max-width:640px}}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <div class="tit"><div><h1>Manejar a Dash</h1><p id="estado"></p></div><button id="conectar" hidden>Conectar</button></div>
+  <div id="modos"><button data-m="0">Palanca</button><button data-m="1">Dibujar</button><button data-m="2">Bloques</button></div>
+</div></header>
+<main class="in">
+  <div id="marco"><div id="linea"><p id="aviso" aria-live="polite"></p><button id="otra">Empezar de nuevo</button></div>
+  <canvas id="piso" role="img" aria-label="Piso visto desde arriba, con Dash"></canvas></div>
+  <div id="mando" style="display:grid;gap:10px;align-content:start">
+    <label id="vel"><span>Velocidad</span><input type="range" id="rapidez" min="5" max="20" step="5"><output id="cuanto"></output></label>
+    <section data-p="0"><div class="mandos"><button class="gira" data-gira="-1" aria-label="Girar a la izquierda en el lugar"><svg viewBox="0 0 24 24"><path d="M4 4v5h5M4.6 9A8 8 0 1 1 4 13"/></svg>Girar</button><div id="palanca" tabindex="0" role="application" aria-label="Palanca. También funcionan las flechas del teclado"><div id="bola"></div></div><button class="gira" data-gira="1" aria-label="Girar a la derecha en el lugar"><svg viewBox="0 0 24 24"><path d="M20 4v5h-5M19.4 9A8 8 0 1 0 20 13"/></svg>Girar</button></div>
+      <p class="ayuda">Hacia un costado, Dash avanza y dobla. Cuanto más lejos llevás la bola, más rápido va. Los botones Girar lo dan vuelta en el lugar mientras los apretás. Al soltar, frena.</p></section>
+    <section data-p="1"><p class="ayuda">Apoyá el dedo en el piso y dibujá el camino desde Dash. Después tocá Seguir. Para corregirlo, dibujá otra vez.</p></section>
+    <section data-p="2" style="display:grid;gap:10px"><div id="caja"></div>
+      <div class="cab2"><h2>Tu programa</h2><button id="borrar">Borrar todo</button></div>
+      <p class="ayuda" id="pista"></p><ol id="prog"></ol></section>
+  </div>
+</main>
+<div id="barra"><div class="in"><button id="ir" hidden></button><button id="frenar">FRENAR</button></div></div>
+<script>
+{
+// ---- Protocolo de Dash (adaptado de bleak-dash y morseapi, licencia Apache 2.0) ----
+const SERVICIO = "af237777-879d-6186-1f49-deca0e85d9c1";
+const CAR = { orden: "af230002-879d-6186-1f49-deca0e85d9c1", cuerpo: "af230003-879d-6186-1f49-deca0e85d9c1", ruedas: "af230006-879d-6186-1f49-deca0e85d9c1" };
+const topar = (v, a, b) => Math.max(a, Math.min(b, v)), RAD = Math.PI / 180;
+// x adelante y y a la izquierda, en cm; giro en grados, positivo = izquierda; dir: 0 adelante, 1 atrás, 2 deducida
+function pose(xc, yc, giro, seg, dir, suave) {
+  const e = (n, k, a, b) => topar(Math.round(n * k), a, b), X = e(xc, 10, -8192, 8191), Y = e(yc, 10, -8192, 8191), T = e(giro * RAD, 100, -2048, 2047), ms = e(seg, 1000, 0, 65535);
+  return new Uint8Array([0x23, X & 255, Y & 255, T & 255, ms >> 8 & 255, ms & 255, (X >> 8 & 0x3f) | (T >> 2 & 0xc0), (Y >> 8 & 0x3f) | (T >> 4 & 0xc0), 2 << 6 | (suave ? 1 : 0) << 5 | dir]);
+}
+// Tramo cortito que vale por "seguí así": si se corta el Bluetooth, Dash para solo al terminarlo
+function impulso(v, w, seg) { // cm/s y grados/s, w positivo = izquierda
+  const a = w * RAD * seg, d = v * seg, k = Math.abs(a) < 1e-6 ? [d, 0] : [d / a * Math.sin(a), d / a * (1 - Math.cos(a))];
+  return pose(k[0], k[1], w * seg, seg, v > 0 ? 0 : v < 0 ? 1 : 2, false);
+}
+const FRENO = new Uint8Array([2, 0, 0, 0]);
+const ordCabeza = g => new Uint8Array([6, topar(g, -53, 53) & 255]);
+const ordLuces = rgb => [3, 11, 12].map(c => new Uint8Array([c, ...rgb]));
+const delta = (a, b, bits) => { const m = 1 << bits; return ((a - b + m / 2) % m + m) % m - m / 2 };
+// ---- Fin del protocolo ----
+
+const $ = i => document.getElementById(i);
+const AN = 200, AL = 150, RADIO = 9, ALCANCE = 13, UMBRAL = 15, VIEJO = 600, CUENTAS = 51, IMPULSO = .45, CADA = 150;
+const CURVA = 15; // radio de la curva más cerrada de la palanca, en cm
+const MUEBLES = [[54, 64, 32, 86, "Mueble"], [126, 0, 28, 68, "Cama"]], META = [177, 28];
+const COLORES = { rojo: ["#ff2a1f", [255, 0, 0]], verde: ["#1fc24a", [0, 255, 0]], azul: ["#2563ff", [0, 0, 255]], amarillo: ["#ffb000", [255, 176, 0]], blanco: ["#ffffff", [255, 255, 255]], apagado: ["#33454b", [0, 0, 0]] };
+const LADOS = { izquierda: 45, centro: 0, derecha: -45 };
+const lee = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } };
+const guarda = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} };
+const dormir = ms => new Promise(r => setTimeout(r, ms));
+let rapidez = lee("tres.vel", 10); if (![5, 10, 15, 20].includes(rapidez)) rapidez = 10;
+const VEL = () => rapidez, GIRO = () => 30 + rapidez * 3; // cm/s y grados/s: iguales en el simulador y en el Dash real
+const duracion = (cm, g) => Math.max(Math.abs(cm) / VEL(), Math.abs(g) / GIRO(), .5), ASIENTA = .6;
+let giraBot = 0, giraDedo = null, vista = [], foco = null;
+let modo = topar(lee("tres.modo", 0) | 0, 0, 2);
+let x, y, th, luz = "#e9fbff", cab = 0, llego = false, tapado = false; // th en pantalla: positivo = derecha
+let pal = { x: 0, y: 0 }, dedo = null, ruta = [], siguiendo = false, trazo = null, tramoSim = null, corrida = 0, corriendo = false;
+const teclas = new Set();
+const aviso = t => { if ($("aviso").textContent !== t) $("aviso").textContent = t };
+const vuelta = a => ((a + 180) % 360 + 360) % 360 - 180;
+
+// ---- Bluetooth: una escritura por vez; el freno pasa adelante de todo ----
+let equipo = null, car = null, conectando = false, cola = [], enviando = false, movReal = null, andando = false, impulsoPend = false;
+const real = () => !!car, s = { adelante: 0, atras: 0, izq: 0, der: 0, yaw: 0, alzado: false, tCuerpo: 0, tRuedas: 0 };
+function enviar(bytes, urgente) {
+  return new Promise((ok, mal) => {
+    const t = { bytes, ok, mal };
+    if (urgente) { cola.forEach(q => q.mal(new Error("cancelada por el freno"))); cola = [t] } else cola.push(t);
+    vaciar();
+  });
+}
+async function vaciar() {
+  if (enviando) return;
+  enviando = true;
+  while (cola.length) {
+    const t = cola.shift();
+    try {
+      if (!car) throw new Error("Dash no está conectado");
+      if (car.properties?.write !== false && car.writeValueWithResponse) await car.writeValueWithResponse(t.bytes);
+      else if (car.properties?.write === false && car.writeValueWithoutResponse) await car.writeValueWithoutResponse(t.bytes);
+      else await car.writeValue(t.bytes);
+      t.ok();
+    } catch (e) { t.mal(e) }
+  }
+  enviando = false;
+}
+const mandarFreno = () => { andando = false; return enviar(FRENO, true).catch(() => { if (real()) aviso("No pude mandar el freno. Levantá a Dash.") }) };
+function leerCuerpo(v) { s.tCuerpo = Date.now(); s.alzado = !!(v.getUint8(11) & 4); vigilar() }
+function leerRuedas(v) {
+  const b = i => v.getUint8(i), n = { yaw: b(13) << 8 | b(12), izq: b(15) << 8 | b(14), der: b(17) << 8 | b(16) }, primera = !s.tRuedas;
+  s.tRuedas = Date.now(); s.adelante = Math.max(b(6), b(7)); s.atras = b(8);
+  if (!primera) { // posición estimada con ruedas y giro
+    const d = (delta(n.izq, s.izq, 16) + delta(n.der, s.der, 16)) / 2 / CUENTAS;
+    th = vuelta(th - delta(n.yaw, s.yaw, 12) / 1000 / RAD); x += Math.cos(th * RAD) * d; y += Math.sin(th * RAD) * d;
+  }
+  Object.assign(s, n); vigilar();
+}
+function problema() {
+  if (s.alzado) return "Dash está levantado";
+  if (Date.now() - Math.min(s.tCuerpo, s.tRuedas) > VIEJO) return "No llegan datos de los sensores";
+  return null;
+}
+const algo = sen => real() ? (sen > 0 ? s.adelante : s.atras) >= UMBRAL : rayos(sen);
+const donde = sen => sen > 0 ? "Hay algo adelante" : "Hay algo atrás";
+let sentido = 0; // hacia dónde va ahora con la palanca o el dibujo
+function vigilar() {
+  if (!real()) return;
+  if (movReal) { const m = problema() || (movReal.cm && algo(movReal.cm) ? donde(movReal.cm) : null); if (m) movReal.fin(m) }
+  else if (andando) { const m = problema(); if (m) { soltarTodo(); aviso("Frenó solo: " + min(m) + ".") } else if (sentido && algo(sentido)) chocar(sentido) }
+}
+const min = m => m.startsWith("Dash") ? m : m[0].toLowerCase() + m.slice(1);
+
+// ---- Dash simulado ----
+const libre = (a, b) => a > 0 && b > 0 && a < AN && b < AL && !MUEBLES.some(([c, d, e, f]) => a > c && a < c + e && b > d && b < d + f);
+function rayos(sen) {
+  for (const des of [-32, 0, 32]) {
+    const a = (th + des + (sen < 0 ? 180 : 0)) * RAD;
+    for (let r = RADIO; r <= RADIO + ALCANCE * Math.cos(des * RAD); r += 1.5) if (!libre(x + Math.cos(a) * r, y + Math.sin(a) * r)) return true;
+  }
+  return false;
+}
+function chocar(sen) {
+  if (real() && sentido) mandarFreno();
+  sentido = 0;
+  if (!tapado) aviso("Frenó solo: " + min(donde(sen)) + ".");
+  tapado = true;
+  if (modo === 1) { siguiendo = false; ruta = []; pintar() }
+}
+
+// ---- Lo que piden la palanca y el dibujo: [cm/s, grados/s], giro positivo = derecha ----
+function pedido() {
+  let v = 0, w = 0;
+  if (modo === 0) { // la distancia al centro es la velocidad; el costado dobla. Solo va para atrás si la bola está claramente abajo
+    const l = Math.hypot(pal.x, pal.y);
+    if (l > .15) { v = (pal.y > .15 && pal.y > Math.abs(pal.x) * .6 ? -1 : 1) * l * VEL(); w = pal.x / l * v / CURVA / RAD }
+    w += giraBot * GIRO();
+  }
+  if (modo === 1 && siguiendo) {
+    while (ruta.length && Math.hypot(ruta[0][0] - x, ruta[0][1] - y) < 4) ruta.shift();
+    if (!ruta.length) { siguiendo = false; aviso("Terminó el camino."); pintar() }
+    else { const e = vuelta(Math.atan2(ruta[0][1] - y, ruta[0][0] - x) / RAD - th); w = topar(e * 3, -GIRO(), GIRO()); v = Math.abs(e) > 25 ? 0 : VEL() }
+  }
+  if (v && algo(v)) { chocar(v); v = 0; if (modo === 1) w = 0 } else if (v) tapado = false;
+  sentido = Math.sign(v);
+  return [v, w];
+}
+setInterval(() => { // con el Dash real: renueva el impulso
+  if (!real() || movReal || corriendo) return;
+  const [v, w] = pedido();
+  if (!v && !w) { if (andando) mandarFreno(); return }
+  const m = problema(); if (m) { soltarTodo(); return aviso("No se mueve: " + min(m) + ".") }
+  if (impulsoPend) return;
+  andando = impulsoPend = true;
+  enviar(impulso(v, -w, IMPULSO)).catch(() => {}).finally(() => impulsoPend = false);
+}, CADA);
+setInterval(vigilar, 100);
+
+// ---- Tramos, para los bloques. Devuelve null si salió bien, o el motivo ----
+function tramo(cm, g) { // g positivo = izquierda
+  if (!real()) return new Promise(ok => tramoSim = { cm, g, dur: duracion(cm, g), t: 0, hecho: 0, ok });
+  const m = problema() || (cm && algo(cm) ? donde(cm) : null);
+  if (m) return Promise.resolve(m);
+  return new Promise(ok => {
+    const seg = duracion(cm, g);
+    const yo = movReal = { cm, fin: mot => { if (movReal !== yo) return; movReal = null; clearTimeout(yo.r); mandarFreno().then(() => ok(mot)) } };
+    yo.r = setTimeout(() => yo.fin(null), (seg + ASIENTA) * 1000);
+    enviar(pose(cm, 0, g, seg, cm > 0 ? 0 : cm < 0 ? 1 : 2, true)).catch(e => yo.fin("No salió la orden: " + e.message));
+  });
+}
+function soltarTodo() {
+  corrida++; corriendo = false; siguiendo = false; pal = { x: 0, y: 0 }; dedo = null; giraBot = 0; giraDedo = null; teclas.clear(); sentido = 0;
+  const t = tramoSim; tramoSim = null; t?.ok("Frenado");
+  if (movReal) movReal.fin("Frenado"); else if (real()) mandarFreno();
+  document.querySelectorAll(".va").forEach(b => b.classList.remove("va"));
+  pintar();
+}
+const frenar = () => { soltarTodo(); aviso("Frenado.") };
+function ponerLuz(c) { luz = COLORES[c][0]; return real() ? Promise.all(ordLuces(COLORES[c][1]).map(b => enviar(b))) : Promise.resolve() }
+function ponerCabeza(l) { cab = LADOS[l]; return real() ? enviar(ordCabeza(LADOS[l])) : Promise.resolve() }
+
+function empezar() {
+  soltarTodo(); ruta = []; tapado = llego = false;
+  [x, y, th] = real() ? [AN / 2, 115, -90] : [28, 122, -90];
+  aviso(real() ? "Dash está donde lo ves en el dibujo." : "Llevá a Dash hasta la meta naranja."); prever(); pintar();
+}
+function pintar() {
+  $("estado").textContent = conectando ? "Conectando…" : real() ? "Conectado a tu Dash" : "Simulador, no mueve a tu Dash";
+  $("conectar").textContent = real() ? "Desconectar" : "Conectar"; $("conectar").disabled = conectando;
+  $("bola").style.transform = `translate(${pal.x * 62}px,${pal.y * 62}px)`;
+  document.querySelectorAll(".gira").forEach(b => b.classList.toggle("on", +b.dataset.gira === giraBot));
+  $("rapidez").value = rapidez; $("cuanto").textContent = rapidez + " cm/s"; $("rapidez").disabled = corriendo;
+  $("ir").hidden = modo === 0; $("ir").textContent = modo === 1 ? "Seguir" : "Empezar";
+  $("ir").disabled = modo === 1 ? ruta.length < 2 || siguiendo : corriendo || !$("prog").children.length;
+  $("prog").inert = $("caja").inert = corriendo; $("borrar").disabled = corriendo || !$("prog").children.length;
+}
+
+// ---- Dibujo del piso ----
+const cv = $("piso"), g = cv.getContext("2d"); let esc = 1;
+function medir() { const a = cv.clientWidth, d = devicePixelRatio || 1; cv.style.height = a * AL / AN + "px"; cv.width = a * d; cv.height = a * AL / AN * d; esc = cv.width / AN; dibujar() }
+const circ = (a, b, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(a, b, r, 0, 7); g.fill() };
+function dibujar() {
+  const tema = document.documentElement.dataset.theme, osc = tema ? tema === "dark" : matchMedia("(prefers-color-scheme:dark)").matches;
+  g.setTransform(esc, 0, 0, esc, 0, 0);
+  g.fillStyle = osc ? "#4a3a28" : "#efd3a2"; g.fillRect(0, 0, AN, AL);
+  g.strokeStyle = osc ? "#3c2f20" : "#dfbf88"; g.lineWidth = .7;
+  for (let i = 15; i < AL; i += 15) { g.beginPath(); g.moveTo(0, i); g.lineTo(AN, i); g.stroke() }
+  g.textAlign = "center";
+  if (real()) { // regla de 50 cm: el piso real no tiene muebles dibujados
+    g.strokeStyle = g.fillStyle = osc ? "#fff" : "#4b2c00"; g.lineWidth = 1; g.beginPath(); g.moveTo(10, 137); g.lineTo(10, 141); g.lineTo(60, 141); g.lineTo(60, 137); g.stroke();
+    g.font = "600 8px system-ui"; g.fillText("50 cm", 35, 136);
+  } else {
+    for (const [a, b, c, d, n] of MUEBLES) { g.fillStyle = osc ? "#8a5a34" : "#8f5a33"; g.beginPath(); g.rect(a, b, c, d); g.fill(); g.fillStyle = "#fff"; g.font = "600 8px system-ui"; g.fillText(n, a + c / 2, b + d / 2 + 3) }
+    circ(...META, 13, "#f08a24"); circ(...META, 9, "#fff"); circ(...META, 5, "#f08a24");
+    g.fillStyle = osc ? "#fff" : "#4b2c00"; g.font = "700 8.5px system-ui"; g.fillText("Meta", META[0], META[1] + 23);
+  }
+  if (ruta.length) {
+    g.strokeStyle = osc ? "#7fb4ff" : "#0b5fd6"; g.lineWidth = 2.6; g.lineCap = g.lineJoin = "round"; g.setLineDash([5, 4]);
+    g.beginPath(); g.moveTo(x, y); ruta.forEach(p => g.lineTo(...p)); g.stroke(); g.setLineDash([]);
+  }
+  if (modo === 2 && vista.length) {
+    const col = osc ? "#7fb4ff" : "#0b5fd6"; g.lineCap = "round"; g.strokeStyle = col; g.lineWidth = 2;
+    for (const p of vista) { g.beginPath(); g.moveTo(...p.p); g.lineTo(...p.q); g.stroke() }
+    for (const p of vista) circ(...p.q, 2.2, col);
+    const [a, b, r] = vista.fin; g.save(); g.translate(a, b); g.rotate(r * RAD); g.setLineDash([3, 2.5]); g.lineWidth = 1.4; g.beginPath(); g.arc(0, 0, RADIO, 0, 7); g.stroke(); g.setLineDash([]); g.beginPath(); g.moveTo(3, 0); g.lineTo(RADIO, 0); g.stroke(); g.restore();
+    const e = vista.find(p => p.li === foco);
+    if (e) {
+      g.strokeStyle = "#f08a24"; g.lineWidth = 4; g.beginPath(); g.moveTo(...e.p); g.lineTo(...e.q); g.stroke();
+      const vert = Math.abs(e.q[1] - e.p[1]) > Math.abs(e.q[0] - e.p[0]), mx = topar((e.p[0] + e.q[0]) / 2 + (vert ? 27 : 0), 18, AN - 18), my = topar((e.p[1] + e.q[1]) / 2 - (vert ? 0 : 17), 8, AL - 8);
+      g.fillStyle = "#fff"; g.beginPath(); g.rect(mx - 17, my - 6.5, 34, 13); g.fill(); g.strokeStyle = "#f08a24"; g.lineWidth = 1; g.stroke();
+      g.fillStyle = "#0d2b33"; g.font = "700 9px system-ui"; g.fillText(e.v + " cm", mx, my + 3.2);
+    }
+  }
+  g.save(); g.translate(x, y); g.rotate(th * RAD);
+  circ(-4, -7, 6, "#1c9ab4"); circ(-4, 7, 6, "#1c9ab4"); circ(5, 0, 5, "#1c9ab4"); circ(-4, -9, 2.6, "#f08a24"); circ(-4, 9, 2.6, "#f08a24");
+  if (tapado) { g.strokeStyle = "#d6361f"; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, 14, -.7, .7); g.stroke() }
+  g.rotate(-cab * RAD); circ(0, -7, 2.4, luz); circ(0, 7, 2.4, luz); circ(0, 0, 7.5, "#27b7d3"); circ(4, 0, 3.4, "#12262c"); circ(5, 0, 1.6, "#fff");
+  g.restore();
+}
+function simular(dt) {
+  let v = 0, w = 0; const t = tramoSim;
+  if (t) {
+    t.t += dt; const k = Math.min(1, t.t / t.dur), h = k * k * (3 - 2 * k), paso = (h - t.hecho) / dt; t.hecho = h; // arranca y frena suave
+    if (t.cm) { if (k < 1 && algo(t.cm)) { tramoSim = null; tapado = true; return t.ok(donde(t.cm)) } tapado = false; v = t.cm * paso } else w = -t.g * paso;
+    if (t.t >= t.dur + ASIENTA) { tramoSim = null; t.ok(null) }
+  } else if (!corriendo) [v, w] = pedido();
+  th = vuelta(th + w * dt); x += Math.cos(th * RAD) * v * dt; y += Math.sin(th * RAD) * v * dt;
+  if (!llego && Math.hypot(x - META[0], y - META[1]) < 9) { llego = true; aviso("¡Llegaste a la meta!") }
+}
+let previo = null;
+function cuadro(t) { const dt = previo === null ? 0 : Math.min(.05, (t - previo) / 1000); previo = t; if (dt && !real()) simular(dt); dibujar(); requestAnimationFrame(cuadro) }
+
+// ---- Palanca ----
+const P = $("palanca");
+const mueve = e => { const r = P.getBoundingClientRect(); let a = (e.clientX - r.left - r.width / 2) / 62, b = (e.clientY - r.top - r.height / 2) / 62; const l = Math.hypot(a, b); if (l > 1) { a /= l; b /= l } pal = { x: a, y: b }; pintar() };
+P.onpointerdown = e => { if (dedo !== null) return; dedo = e.pointerId; P.setPointerCapture(dedo); mueve(e) };
+P.onpointermove = e => { if (e.pointerId === dedo) mueve(e) };
+P.onpointerup = P.onpointercancel = P.onlostpointercapture = e => { if (e.pointerId === dedo) { dedo = null; pal = { x: 0, y: 0 }; if (real()) mandarFreno(); pintar() } };
+
+document.querySelectorAll(".gira").forEach(b => {
+  b.onpointerdown = e => { if (giraDedo !== null) return; e.preventDefault(); b.setPointerCapture(e.pointerId); giraDedo = e.pointerId; giraBot = +b.dataset.gira; pintar() };
+  b.onpointerup = b.onpointercancel = b.onlostpointercapture = e => { if (e.pointerId === giraDedo) { giraDedo = null; giraBot = 0; if (real() && dedo === null) mandarFreno(); pintar() } };
+  b.oncontextmenu = e => e.preventDefault();
+});
+$("rapidez").oninput = e => { rapidez = +e.target.value; guarda("tres.vel", rapidez); pintar() };
+
+// ---- Dibujar ----
+const enPiso = e => { const r = cv.getBoundingClientRect(); return [topar((e.clientX - r.left) / r.width * AN, 0, AN), topar((e.clientY - r.top) / r.height * AL, 0, AL)] };
+cv.onpointerdown = e => { if (modo !== 1) return; if (siguiendo) soltarTodo(); cv.setPointerCapture(e.pointerId); trazo = e.pointerId; ruta = [enPiso(e)]; pintar() };
+cv.onpointermove = e => { if (trazo !== e.pointerId) return; const p = enPiso(e), u = ruta[ruta.length - 1]; if (u && Math.hypot(p[0] - u[0], p[1] - u[1]) > 4) { ruta.push(p); pintar() } };
+cv.onpointerup = cv.onpointercancel = () => trazo = null;
+
+// ---- Bloques ----
+const cms = [10, 20, 30, 40, 50], grs = [15, 30, 45, 90, 180];
+const TIPOS = {
+  avanzar: { n: "Avanzar", c: "mov", o: cms, d: 30, u: " cm", f: v => tramo(v, 0) },
+  atras: { n: "Atrás", c: "mov", o: cms, d: 30, u: " cm", f: v => tramo(-v, 0) },
+  izquierda: { n: "Izquierda", c: "mov", o: grs, d: 90, u: "°", f: v => tramo(0, v) },
+  derecha: { n: "Derecha", c: "mov", o: grs, d: 90, u: "°", f: v => tramo(0, -v) },
+  luces: { n: "Luces", c: "verb", o: Object.keys(COLORES), d: "azul", u: "", f: v => ponerLuz(v).then(() => null) },
+  cabeza: { n: "Cabeza", c: "verb", o: Object.keys(LADOS), d: "izquierda", u: "", f: v => ponerCabeza(v).then(() => dormir(500)).then(() => null) },
+  esperar: { n: "Esperar", c: "rep", o: [1, 2, 3, 5], d: 1, u: " s" },
+  repetir: { n: "Repetir", c: "rep", o: [2, 3, 4, 5, 10], d: 2, u: " veces" },
+};
+const prog = $("prog"); let dentro = null;
+function crear({ t, v, h }) {
+  const T = TIPOS[t]; if (!T) return null;
+  const li = document.createElement("li"); li.className = "b " + (t === "repetir" ? "rep" : ""); li.dataset.t = t; li.style.setProperty("--c", `var(--${{ mov: "mov", verb: "ver", rep: "rep" }[T.c]})`);
+  if (T.c === "rep") li.style.color = "#2b1a00";
+  li.innerHTML = `<div class="f"><button class="asa" aria-label="Mover ${T.n}. Con teclado, flechas arriba y abajo">☰</button><span>${T.n}</span><select aria-label="${T.n}">${T.o.map(o => `<option value="${o}">${o}${T.u}</option>`).join("")}</select><button class="x" aria-label="Quitar ${T.n}">✕</button></div>`;
+  li.querySelector("select").value = T.o.includes(v) ? v : T.d;
+  if (t === "repetir") { const ol = document.createElement("ol"); (Array.isArray(h) ? h : []).forEach(b => { const c = crear(b); if (c) ol.append(c) }); li.append(ol) }
+  return li;
+}
+// Recorrido que haría el programa desde donde está Dash, a escala
+function prever() {
+  vista = []; let a = x, b = y, r = th, n = 0;
+  (function lista(ol) {
+    for (const li of ol.children) {
+      if (n > 300) return;
+      const t = li.dataset.t, v = valor(li);
+      if (t === "repetir") for (let i = 0; i < v; i++) lista(hijos(li));
+      else if (t === "izquierda" || t === "derecha") { n++; r += t === "derecha" ? v : -v }
+      else if (t === "avanzar" || t === "atras") { n++; const d = t === "avanzar" ? v : -v, p = [a, b]; a += Math.cos(r * RAD) * d; b += Math.sin(r * RAD) * d; vista.push({ li, v, p, q: [a, b] }) }
+    }
+  })(prog);
+  vista.fin = [a, b, r];
+}
+const hijos = li => li.querySelector(":scope>ol");
+const valor = li => { const v = li.querySelector(":scope>.f select").value; return isNaN(v) ? v : +v };
+const leerProg = ol => [...ol.children].map(li => ({ t: li.dataset.t, v: valor(li), ...(hijos(li) ? { h: leerProg(hijos(li)) } : {}) }));
+function cambio() {
+  if (dentro && !prog.contains(dentro)) dentro = null;
+  prog.querySelectorAll(".dentro").forEach(b => b.classList.remove("dentro")); dentro?.classList.add("dentro");
+  $("pista").textContent = !prog.children.length ? "Tocá los bloques de arriba para armar el programa." : dentro ? "Los próximos bloques entran en Repetir. Tocá la palabra Repetir para salir." : "La línea azul es lo que va a hacer, a escala: Dash mide unos 18 cm de ancho. Tocá un bloque para ver su tramo. ☰ cambia el orden.";
+  guarda("tres.prog", leerProg(prog)); if (foco && !prog.contains(foco)) foco = null; prever(); pintar();
+}
+$("caja").innerHTML = Object.entries(TIPOS).map(([k, t]) => `<button class="${t.c}" data-t="${k}">${t.n}</button>`).join("");
+$("caja").onclick = e => { const b = e.target.closest("button"); if (!b) return; const li = crear({ t: b.dataset.t }); (dentro ? hijos(dentro) : prog).append(li); foco = li; if (b.dataset.t === "repetir") dentro = li; cambio() };
+$("borrar").onclick = () => { prog.replaceChildren(); dentro = null; cambio() };
+prog.onchange = e => { foco = e.target.closest(".b"); cambio() };
+prog.onclick = e => {
+  const li = e.target.closest(".b"); if (!li) return; foco = li;
+  if (e.target.closest(".x")) { li.remove(); return cambio() }
+  if (e.target.tagName === "SPAN" && hijos(li)) { dentro = dentro === li ? null : li; cambio() }
+};
+let lleva = null, meta = null;
+const limpiar = () => document.querySelectorAll(".antes,.luego,.aca").forEach(n => n.classList.remove("antes", "luego", "aca"));
+prog.onpointerdown = e => { const a = e.target.closest(".asa"); if (!a || lleva) return; lleva = { li: a.closest(".b"), id: e.pointerId }; a.setPointerCapture(e.pointerId); lleva.li.classList.add("lleva") };
+prog.onpointermove = e => {
+  if (!lleva || e.pointerId !== lleva.id) return;
+  if (e.clientY > innerHeight - 130) scrollBy(0, 10); else if (e.clientY < Math.max(60, $("marco").getBoundingClientRect().bottom + 24)) scrollBy(0, -10);
+  limpiar(); meta = null;
+  const r = prog.getBoundingClientRect(), n = document.elementFromPoint(topar(e.clientX, r.left + 30, r.right - 20), e.clientY);
+  if (!n || !prog.contains(n) || lleva.li.contains(n)) return;
+  if (n.tagName === "OL" && n !== prog) { meta = { ol: n }; return n.classList.add("aca") }
+  const li = n.closest(".b"); if (!li) return;
+  const f = li.querySelector(":scope>.f").getBoundingClientRect(), abajo = e.clientY > f.top + f.height / 2;
+  if (abajo && hijos(li) && e.clientY <= f.bottom) { meta = { ol: hijos(li), primero: true }; return hijos(li).classList.add("aca") }
+  meta = { li, abajo }; li.classList.add(abajo ? "luego" : "antes");
+};
+prog.onpointerup = prog.onpointercancel = e => {
+  if (!lleva || e.pointerId !== lleva.id) return;
+  const li = lleva.li, m = e.type === "pointerup" ? meta : null; lleva = meta = null; li.classList.remove("lleva"); limpiar();
+  if (m) { if (m.ol) m.primero ? m.ol.prepend(li) : m.ol.append(li); else m.abajo ? m.li.after(li) : m.li.before(li); cambio() }
+};
+async function correr() {
+  soltarTodo(); const yo = corrida; corriendo = true; prever(); pintar(); aviso("Siguiendo tu programa.");
+  let motivo = null;
+  const sigue = () => yo === corrida;
+  async function lista(ol) {
+    for (const li of [...ol.children]) {
+      if (!sigue()) return;
+      const T = TIPOS[li.dataset.t], v = valor(li);
+      li.classList.add("va");
+      if (li.dataset.t === "repetir") for (let i = 0; i < v && sigue() && !motivo; i++) await lista(hijos(li));
+      else if (li.dataset.t === "esperar") { const f = Date.now() + v * 1000; while (sigue() && Date.now() < f) await dormir(50) }
+      else { try { motivo = await T.f(v) } catch (e) { motivo = "No salió la orden: " + e.message } if (!motivo) await dormir(250) }
+      li.classList.remove("va");
+      if (motivo) return;
+    }
+  }
+  await lista(prog);
+  if (!sigue()) return;
+  corriendo = false; corrida++; pintar();
+  aviso(motivo ? "Se detuvo: " + min(motivo) + "." : llego && !real() ? "¡Llegaste a la meta!" : "Terminó el programa.");
+}
+
+// ---- Conexión ----
+function cortado() {
+  car = null; const m = movReal; movReal = null; if (m) clearTimeout(m.r); andando = false;
+  cola.forEach(t => t.mal(new Error("se cortó el Bluetooth"))); cola = [];
+  empezar(); aviso("Se cortó la conexión con Dash. Volvió el simulador.");
+}
+async function conectar() {
+  frenar(); conectando = true; pintar(); aviso("Elegí a Dash en la lista.");
+  try {
+    const eq = await navigator.bluetooth.requestDevice({ filters: [{ name: "Dash" }, { services: [SERVICIO] }], optionalServices: [SERVICIO] });
+    if (equipo !== eq) { equipo = eq; eq.addEventListener("gattserverdisconnected", () => { if (car) cortado() }) }
+    const srv = await (await eq.gatt.connect()).getPrimaryService(SERVICIO), c = await srv.getCharacteristic(CAR.orden);
+    s.tCuerpo = s.tRuedas = 0;
+    for (const [id, f] of [[CAR.cuerpo, leerCuerpo], [CAR.ruedas, leerRuedas]]) {
+      const n = await srv.getCharacteristic(id);
+      n.addEventListener("characteristicvaluechanged", e => { if (car || conectando) f(e.target.value) });
+      await n.startNotifications();
+    }
+    for (let i = 0; i < 20 && !(s.tCuerpo && s.tRuedas); i++) await dormir(100);
+    if (!(s.tCuerpo && s.tRuedas)) throw new Error("no llegan datos de los sensores");
+    if (!eq.gatt.connected) throw new Error("se cortó la conexión");
+    conectando = false; car = c; empezar();
+  } catch (e) {
+    conectando = false; car = null; try { equipo?.gatt.disconnect() } catch {}
+    empezar(); aviso(e.name === "NotFoundError" ? "No elegiste a Dash. Fijate que esté prendido y sin otra app conectada." : e.name === "SecurityError" ? "Acá el Bluetooth está bloqueado. Esto es solo el simulador." : "No pude conectarme: " + e.message + ".");
+  }
+}
+async function desconectar() { soltarTodo(); await mandarFreno(); car = null; equipo?.gatt.disconnect(); empezar(); aviso("Desconectado. Volvió el simulador.") }
+
+// ---- Botones y teclado ----
+function elegir(i) {
+  modo = i; guarda("tres.modo", i); soltarTodo(); ruta = [];
+  document.querySelectorAll("#modos button").forEach((b, j) => b.setAttribute("aria-pressed", j === i));
+  document.querySelectorAll("[data-p]").forEach(p => p.hidden = +p.dataset.p !== i);
+  document.body.classList.toggle("dibuja", i === 1); document.body.classList.toggle("bloq", i === 2); prever(); pintar();
+}
+$("modos").onclick = e => { const b = e.target.closest("button"); if (b) elegir(+b.dataset.m) };
+$("otra").onclick = empezar;
+$("ir").onclick = () => { if (modo === 2) return correr(); if (ruta.length > 1) { tapado = false; siguiendo = true; aviso("Siguiendo tu camino."); pintar() } };
+$("frenar").onpointerdown = frenar;
+$("frenar").onclick = e => { if (e.detail === 0) frenar() };
+$("conectar").hidden = !navigator.bluetooth;
+$("conectar").onclick = () => real() ? desconectar() : conectar();
+const conFlechas = () => { const d = k => teclas.has(k) ? 1 : 0; pal = { x: d("ArrowRight") - d("ArrowLeft"), y: d("ArrowDown") - d("ArrowUp") }; pintar() };
+addEventListener("keydown", e => {
+  if (e.key === " ") { if (e.target.tagName === "SELECT") return; e.preventDefault(); if (!e.repeat) frenar(); return }
+  if (!e.key.startsWith("Arrow") || e.target.tagName === "SELECT") return;
+  const a = e.target.closest?.(".asa");
+  if (a) { const li = a.closest(".b"), o = e.key === "ArrowUp" ? li.previousElementSibling : e.key === "ArrowDown" ? li.nextElementSibling : null; if (o) { e.preventDefault(); e.key === "ArrowUp" ? o.before(li) : o.after(li); a.focus(); cambio() } return }
+  if (modo === 0 && e.target.id !== "rapidez") { e.preventDefault(); if (!e.repeat) { teclas.add(e.key); conFlechas() } }
+});
+addEventListener("keyup", e => { if (e.key === " " && e.target.tagName !== "SELECT") e.preventDefault(); if (teclas.delete(e.key)) conFlechas() });
+addEventListener("blur", () => { if (teclas.size) { teclas.clear(); conFlechas() } });
+document.addEventListener("visibilitychange", () => { if (document.hidden && (real() || corriendo || siguiendo)) { soltarTodo(); aviso("Frenado porque saliste de la página.") } });
+
+const inicial = lee("tres.prog", null);
+(Array.isArray(inicial) ? inicial : [{ t: "luces", v: "azul" }, { t: "repetir", v: 2, h: [{ t: "avanzar", v: 40 }] }, { t: "derecha", v: 90 }, { t: "avanzar", v: 50 }]).forEach(b => { const li = crear(b); if (li) prog.append(li) });
+empezar(); elegir(modo); cambio();
+const ro = new ResizeObserver(medir); ro.observe(cv);
+requestAnimationFrame(cuadro);
+}
+</script>
+</body>
+</html>
