@@ -22,8 +22,8 @@ button{min-height:46px;border:0;border-radius:12px;background:var(--soft);color:
 button:focus-visible,select:focus-visible,#palanca:focus-visible,#mirar:focus-visible{outline:3px solid #f08a24;outline-offset:2px}
 button:disabled{opacity:.45;cursor:not-allowed}
 .tit button{background:#fff;color:#0d2b33}
-#modos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-#modos button{background:#ffffff26;color:#fff;padding:4px 0;font-size:15px}
+#modos{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+#modos button{background:#ffffff26;color:#fff;padding:4px 0;font-size:14px}@media(max-width:350px){#modos button{font-size:12px}}
 #modos button[aria-pressed=true]{background:#fff;color:#0d2b33}
 main{padding:12px 16px 104px;display:grid;gap:12px}
 canvas{display:block;width:100%;border-radius:14px}
@@ -47,7 +47,11 @@ canvas{display:block;width:100%;border-radius:14px}
 #palanca{width:204px;height:204px;border-radius:50%;background:var(--soft);position:relative;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
 #palanca::before{content:"";position:absolute;inset:18px;border:2px dashed var(--mute);border-radius:50%;opacity:.5}
 #bola{position:absolute;left:62px;top:62px;width:80px;height:80px;border-radius:50%;background:#f08a24;box-shadow:0 4px 0 #b45f0f;pointer-events:none}
-@media(max-width:899px){.cabe #mando{order:-1}}
+@media(max-width:899px){.cabe #mando,.sono #mando{order:-1}}
+.sono #piso{display:none}
+#grupos,#sonidos{display:grid;gap:7px}#grupos{grid-template-columns:repeat(4,minmax(0,1fr))}#sonidos{grid-template-columns:repeat(3,minmax(0,1fr))}
+#grupos button{padding:4px 2px;font-size:14px}#grupos button[aria-pressed=true]{background:#f08a24;color:#1d1200}
+#sonidos button{min-height:54px;padding:4px;font-size:15px;line-height:1.15;background:var(--key);color:#fff}
 #mirar{position:relative;height:172px;border-radius:18px;background:var(--soft);touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-size:14px;color:var(--mute)}
 #mirar::before,#mirar::after{content:"";position:absolute;background:var(--mute);opacity:.35}
 #mirar::before{left:50%;top:32px;bottom:32px;width:2px;margin-left:-1px}#mirar::after{top:50%;left:32px;right:32px;height:2px;margin-top:-1px}
@@ -84,7 +88,7 @@ ol{list-style:none;margin:0;padding:0}
 <body>
 <header><div class="in">
   <div class="tit"><div><h1>Manejar a Dash</h1><p id="estado"></p></div><button id="conectar" hidden>Conectar</button></div>
-  <div id="modos"><button data-m="0">Palanca</button><button data-m="1">Dibujar</button><button data-m="2">Bloques</button><button data-m="3">Cabeza</button></div>
+  <div id="modos"><button data-m="0">Palanca</button><button data-m="1">Dibujar</button><button data-m="2">Bloques</button><button data-m="3">Cabeza</button><button data-m="4">Sonidos</button></div>
 </div></header>
 <main class="in">
   <div id="marco"><div id="linea"><p id="aviso" aria-live="polite"></p><button id="otra">Empezar de nuevo</button></div>
@@ -101,6 +105,8 @@ ol{list-style:none;margin:0;padding:0}
     <section data-p="3" style="display:grid;gap:10px"><div id="mirar" tabindex="0" role="application" aria-label="Cabeza de Dash. También funcionan las flechas del teclado"><span style="left:50%;top:6px;transform:translateX(-50%)">Arriba</span><span style="left:50%;bottom:6px;transform:translateX(-50%)">Abajo</span><span style="left:10px;top:calc(50% - 26px)">Izquierda</span><span style="right:10px;top:calc(50% - 26px)">Derecha</span><div id="ojo"></div></div>
       <div class="cab2"><strong id="mira" aria-live="polite"></strong><button id="alfrente">Mirar al frente</button></div>
       <p class="ayuda">Llevá la bola hacia donde querés que mire Dash, como si lo vieras desde atrás. Al soltar, la cabeza se queda ahí. Las ruedas no se mueven.</p></section>
+    <section data-p="4" style="display:grid;gap:12px"><div id="grupos"></div><div id="sonidos"></div>
+      <p class="ayuda" id="pistason"></p></section>
   </div>
 </main>
 <div id="barra"><div class="in"><button id="ir" hidden></button><button id="frenar">FRENAR</button></div></div>
@@ -126,6 +132,14 @@ const ordCabeza = g => new Uint8Array([6, topar(g, -53, 53) & 255]);
 // Arriba y abajo: de -5 a 10 grados según bleak-dash. No dice cuál es arriba: se supone el positivo, sin confirmar con el Dash real
 const ordInclina = g => new Uint8Array([7, topar(g, -5, 10) & 255]);
 const ordLuces = rgb => [3, 11, 12].map(c => new Uint8Array([c, ...rgb]));
+// Sonidos guardados en Dash: nombre del archivo y 4 bytes finales, tal como los manda bleak-dash (ahí varios de vehículos tienen la etiqueta cruzada; acá vale el nombre del archivo)
+const SONIDOS = {
+  "Voz de Dash": { "Hola": ["DASH_HI_VO", [11, 0, 201, 0]], "Chau": ["BO_V7_VARI"], "Okay": ["BO_OKAY_03"], "Oh, no": ["V7_OHNO_09"], "¡Ta-dá!": ["TAH_DAH_01"], "¡Yupi!": ["EXCITED_01"], "Presumido": ["BRAGGING1A", [11, 35, 35, 0]], "Curioso": ["CURIOUS_04"], "Bostezo": ["BO_V7_YAWN"], "¡A la carga!": ["CHARGE_03"], "Confundido 1": ["CONFUSED_1"], "Confundido 2": ["CONFUSED_2"], "Confundido 3": ["CONFUSED_3"], "Confundido 4": ["CONFUSED_5"], "Confundido 5": ["CONFUSED_6"], "Confundido 6": ["CONFUSED_8"] },
+  "Vehículos": { "Bocina de camión": ["TRUCKHORN"], "Motor": ["ENGINE_REV"], "Chirrido de ruedas": ["TIRESQUEAL"], "Helicóptero": ["HELICOPTER"], "Avión": ["AIRPORTJET"], "Barco": ["TUGBOAT_01"], "Tren": ["TRAIN_WHIS"] },
+  "Ruiditos": { "Bip": ["BOT_CUTE_0"], "Láser": ["OT_CUTE_03"], "Chillido": ["OT_CUTE_04"], "Zumbido": ["US_LIPBUZZ"], "Pavo": ["GOBBLE_001"] },
+  "Míos": Object.fromEntries([...Array(10)].map((_, i) => ["Mío " + (i + 1), ["VOICE" + i]])),
+};
+const ordSonido = (n, fin = [11, 0, 0, 0]) => new Uint8Array([24, ...[..."SYST" + n.padEnd(10, "\0")].map(c => c.charCodeAt(0)), ...fin]);
 const delta = (a, b, bits) => { const m = 1 << bits; return ((a - b + m / 2) % m + m) % m - m / 2 };
 // ---- Fin del protocolo ----
 
@@ -142,7 +156,7 @@ let rapidez = lee("tres.vel", 10); if (![5, 10, 15, 20, 25, 30, 35, 40].includes
 const TOPE = () => modo === 0 ? 40 : 20, VEL = () => Math.min(rapidez, TOPE()), GIRO = () => 30 + Math.min(VEL(), 20) * 3, CURVA_MAX = 120; // cm/s y grados/s: iguales en el simulador y en el Dash real
 const duracion = (cm, g) => Math.max(Math.abs(cm) / VEL(), Math.abs(g) / GIRO(), .5), ASIENTA = .6;
 let giraBot = 0, giraDedo = null, vista = [], foco = null;
-let modo = topar(lee("tres.modo", 0) | 0, 0, 3);
+let modo = topar(lee("tres.modo", 0) | 0, 0, 4);
 let x, y, th, luz = "#e9fbff", cab = 0, alza = 0, // cab positivo = izquierda, alza positivo = arriba, en grados
    llego = false, tapado = false; // th en pantalla: positivo = derecha
 let pal = { x: 0, y: 0 }, dedo = null, ruta = [], siguiendo = false, trazo = null, tramoSim = null, corrida = 0, corriendo = false;
@@ -228,7 +242,7 @@ function vigilar() {
   if (movReal) { const m = problema() || (movReal.cm && algo(movReal.cm) ? donde(movReal.cm) : siguiendo && movReal.cm && saliendo() ? BORDE : null); if (m) movReal.fin(m) }
   else if (andando) { const m = problema(); if (m) { soltarTodo(); aviso("Frenó solo: " + min(m) + ".") } else if (sentido && algo(sentido)) chocar(sentido) }
 }
-const VERSION = 11, causa = e => { // Bluefy puede rechazar con un número o un texto, sin .message
+const VERSION = 12, causa = e => { // Bluefy puede rechazar con un número o un texto, sin .message
   if (e === undefined || e === null) return "sin detalle";
   if (typeof e !== "object") return "código " + e;
   const t = [e.name, e.message].filter(Boolean).join(": ");
@@ -387,7 +401,7 @@ function pintar() {
   document.querySelectorAll(".gira").forEach(b => b.classList.toggle("on", +b.dataset.gira === giraBot));
   $("ojo").style.left = `calc(50% - (50% - 32px) * ${cab / CAB_MAX})`; $("ojo").style.top = `calc(50% - (50% - 32px) * ${alza / (alza > 0 ? ARRIBA : ABAJO)})`; $("mira").textContent = dondeMira();
   $("rapidez").max = TOPE(); $("rapidez").value = VEL(); $("cuanto").textContent = VEL() + " cm/s"; $("rapidez").disabled = corriendo;
-  $("ir").hidden = modo === 0 || modo === 3; $("vel").hidden = modo === 3; $("ir").textContent = modo === 1 ? "Seguir" : "Empezar";
+  $("ir").hidden = modo === 0 || modo > 2; $("vel").hidden = modo > 2; $("ir").textContent = modo === 1 ? "Seguir" : "Empezar";
   $("ir").disabled = modo === 1 ? !ruta.length || trazo !== null || siguiendo : corriendo || !$("prog").children.length;
   $("prog").inert = $("caja").inert = corriendo; $("borrar").disabled = corriendo || !$("prog").children.length;
 }
@@ -471,6 +485,22 @@ M.onpointerdown = e => { if (cabDedo !== null) return; cabDedo = e.pointerId; M.
 M.onpointermove = e => { if (e.pointerId === cabDedo) apunta(e) };
 M.onpointerup = M.onpointercancel = M.onlostpointercapture = e => { if (e.pointerId === cabDedo) cabDedo = null };
 M.oncontextmenu = e => e.preventDefault();
+// ---- Sonidos ----
+const GRUPOS = Object.keys(SONIDOS); let grupo = topar(lee("tres.son", 0) | 0, 0, 3);
+$("grupos").innerHTML = GRUPOS.map((n, i) => `<button data-g="${i}">${n}</button>`).join("");
+function verGrupo(i) {
+  grupo = i; guarda("tres.son", i);
+  document.querySelectorAll("#grupos button").forEach((b, j) => b.setAttribute("aria-pressed", j === i));
+  $("sonidos").innerHTML = Object.keys(SONIDOS[GRUPOS[i]]).map(n => `<button data-s="${n}">${n}</button>`).join("");
+  $("pistason").textContent = GRUPOS[i] === "Míos" ? "Son los que grabás con la app oficial de Wonder Workshop y quedan guardados en Dash. Si un lugar está vacío, puede que no suene nada." : "Suenan en el parlante de Dash, no en el celular.";
+}
+$("grupos").onclick = e => { const b = e.target.closest("button"); if (b) verGrupo(+b.dataset.g) };
+$("sonidos").onclick = e => {
+  const n = e.target.closest("button")?.dataset.s; if (!n) return;
+  if (!real()) return aviso("Conectá a Dash para escucharlo: el simulador no tiene sonido.");
+  enviar(ordSonido(...SONIDOS[GRUPOS[grupo]][n])).then(() => aviso("Le pedí a Dash: " + n + "."), e => { if (real()) aviso("No salió la orden del sonido: " + causa(e) + ".") });
+};
+verGrupo(grupo);
 $("alfrente").onclick = () => mirarA(0, 0);
 $("rapidez").oninput = e => { rapidez = +e.target.value; guarda("tres.vel", rapidez); pintar(); contarCamino() };
 
@@ -664,7 +694,7 @@ function elegir(i) {
   modo = i; guarda("tres.modo", i); soltarTodo(); ruta = [];
   document.querySelectorAll("#modos button").forEach((b, j) => b.setAttribute("aria-pressed", j === i));
   document.querySelectorAll("[data-p]").forEach(p => p.hidden = +p.dataset.p !== i);
-  document.body.classList.toggle("dibuja", i === 1); document.body.classList.toggle("bloq", i === 2); document.body.classList.toggle("cabe", i === 3); prever(); pintar();
+  document.body.classList.toggle("dibuja", i === 1); document.body.classList.toggle("bloq", i === 2); document.body.classList.toggle("cabe", i === 3); document.body.classList.toggle("sono", i === 4); prever(); pintar();
   if (i === 1 && real() && lejos([x, y]) > limite()) { centro = [x, y]; aviso("El círculo ahora está alrededor de donde quedó Dash. Fijate que tenga ese lugar libre.") } // con la palanca o los bloques se fue del círculo
 }
 $("modos").onclick = e => { const b = e.target.closest("button"); if (b) elegir(+b.dataset.m) };
