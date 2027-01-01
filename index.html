@@ -59,7 +59,9 @@ canvas{display:block;width:100%;border-radius:14px}
 .regla{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;align-items:center;font-weight:600}.regla input{width:100%;height:44px;margin:0;accent-color:#f08a24}
 #ojito{position:relative;width:190px;height:190px;margin:0 auto}#ojito button{position:absolute;width:42px;height:42px;min-height:0;margin:-21px 0 0 -21px;padding:0;border-radius:50%;font-size:13px}
 #ojito button[aria-pressed=true]{background:#fff;color:#0d2b33;box-shadow:0 0 0 3px #f08a24}
-#plano{display:grid;gap:8px;margin-bottom:12px}#plano img{display:block;width:100%;border-radius:14px;border:1px solid var(--mute);-webkit-touch-callout:default}
+#vivo{width:auto;max-width:100%;max-height:46vh;margin:0 auto;border:1px solid var(--mute)}
+.explora #diag{display:none}
+#plano{display:grid;gap:8px}#plano img{display:block;max-width:100%;max-height:70vh;margin:0 auto;border-radius:14px;border:1px solid var(--mute);-webkit-touch-callout:default}
 #inclina,#oir{width:100%}#inclina{margin-bottom:10px}
 #sostener{width:100%;min-height:204px;margin-bottom:10px;font-size:20px;background:var(--key);color:#fff;touch-action:none}#sostener.on{background:#f08a24;color:#1d1200}
 #mirar{position:relative;height:172px;border-radius:18px;background:var(--soft);touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-size:14px;color:var(--mute)}
@@ -103,7 +105,8 @@ ol{list-style:none;margin:0;padding:0}
 <main class="in">
   <div id="marco"><div id="linea"><p id="aviso" aria-live="polite"></p><button id="otra">Empezar de nuevo</button></div>
   <button id="via" hidden>Las luces de Dash no cambiaron</button><p class="ayuda" id="diag" hidden></p>
-  <canvas id="piso" role="img" aria-label="Piso visto desde arriba, con Dash"></canvas></div>
+  <canvas id="piso" role="img" aria-label="Piso visto desde arriba, con Dash"></canvas>
+  <canvas id="vivo" role="img" aria-label="Mapa de lo que Dash va recorriendo" hidden></canvas><div id="plano" hidden><h2>Dibujo del mapa</h2><img id="foto" alt="Plano aproximado de lo que recorrió Dash"><p class="ayuda">Para guardarlo, mantené apretado el dibujo o sacá una captura. Explorar otra vez lo reemplaza.</p></div></div>
   <div id="mando" style="display:grid;gap:10px;align-content:start">
     <label id="vel"><span>Velocidad</span><input type="range" id="rapidez" min="5" max="20" step="5"><output id="cuanto"></output></label>
     <label id="lugar">Espacio libre alrededor de Dash <select id="espacio"><option value="30">30 cm</option><option value="50">50 cm</option><option value="75">75 cm</option><option value="0">Sin límite</option></select></label>
@@ -122,7 +125,7 @@ ol{list-style:none;margin:0;padding:0}
       <h2>Efectos</h2><div class="fila" id="efectos"></div>
       <h2>Ojo</h2><div id="ojito"></div><div class="fila" id="ojofila"><button data-o="todo">Todo</button><button data-o="nada">Nada</button><button data-o="guino">Guiño</button></div>
       <label class="regla">Brillo del ojo<input type="range" id="brillo" min="0" max="255" step="15" value="255"></label><label class="regla">Luz de la cola<input type="range" id="cola" min="0" max="255" step="15" value="0"></label></section>
-    <section data-p="6"><div id="plano" hidden><h2>Dibujo del mapa</h2><img id="foto" alt="Plano aproximado de lo que recorrió Dash"><p class="ayuda">Para guardarlo, mantené apretado el dibujo o sacá una captura. Explorar otra vez lo reemplaza.</p></div><p class="ayuda">Dash pasea solo, a 10 cm/s como mucho, y busca lugares donde todavía no pasó. Cuando siente algo, frena, lo marca en naranja y prueba por otro lado. Sin límite, sigue hasta que toques FRENAR; con círculo, para a los 2 minutos.</p><p class="ayuda"><strong>No ve escalones ni desniveles</strong>, y puede chocar cosas finas o bajas. Caminá cerca de Dash con el celular y la pantalla prendida: si se aleja mucho se corta el Bluetooth. El mapa es aproximado y se tuerce un poco más cuanto más recorre.</p></section>
+    <section data-p="6"><p class="ayuda">Dash pasea solo, a 10 cm/s como mucho, y busca lugares donde todavía no pasó. Cuando siente algo, frena, lo marca en el mapa y prueba por otro lado. Sin límite, sigue hasta que toques FRENAR; con círculo, para a los 2 minutos.</p><p class="ayuda"><strong>No ve escalones ni desniveles</strong>, y puede chocar cosas finas o bajas. Caminá cerca de Dash con el celular y la pantalla prendida: si se aleja mucho se corta el Bluetooth. El mapa es aproximado y se tuerce un poco más cuanto más recorre.</p></section>
   </div>
 </main>
 <div id="barra"><div class="in"><button id="ir" hidden></button><button id="frenar">FRENAR</button></div></div>
@@ -182,7 +185,7 @@ let pal = { x: 0, y: 0 }, dedo = null, ruta = [], siguiendo = false, trazo = nul
 const teclas = new Set();
 const PARTES = { izq: 11, der: 12, cuello: 3 }, fijos = { izq: [233, 251, 255], der: [233, 251, 255], cuello: [31, 111, 102] }, luces = { ...fijos }; // izq y der: las orejas de Dash
 const enCss = c => !c || !(c[0] + c[1] + c[2]) ? "#33454b" : `rgb(${c})`;
-let efecto = null, interm = false, parte = "", ojo = 4095, giroAct = 0, explorando = false, puntos = [], rastro = [], incDedo = null;
+let efecto = null, interm = false, parte = "", ojo = 4095, giroAct = 0, explorando = false, hayPlano = false, puntos = [], rastro = [], incDedo = null;
 const aviso = t => { if ($("aviso").textContent !== t) $("aviso").textContent = t };
 const vuelta = a => ((a + 180) % 360 + 360) % 360 - 180;
 
@@ -264,7 +267,7 @@ function vigilar() {
   if (movReal) { const m = problema() || (movReal.cm && algo(movReal.cm) ? donde(movReal.cm) : (siguiendo || explorando) && movReal.cm && saliendo(Math.sign(movReal.cm)) ? BORDE : null); if (m) movReal.fin(m) }
   else if (andando) { const m = problema(); if (m) { soltarTodo(); aviso("Frenó solo: " + min(m) + ".") } else if (sentido && algo(sentido)) chocar(sentido) }
 }
-const VERSION = 15, causa = e => { // Bluefy puede rechazar con un número o un texto, sin .message
+const VERSION = 16, causa = e => { // Bluefy puede rechazar con un número o un texto, sin .message
   if (e === undefined || e === null) return "sin detalle";
   if (typeof e !== "object") return "código " + e;
   const t = [e.name, e.message].filter(Boolean).join(": ");
@@ -413,7 +416,7 @@ async function mandarCabeza() {
 const dondeMira = () => { const t = []; if (cab) t.push(Math.abs(cab) + "° a la " + (cab > 0 ? "izquierda" : "derecha")); if (alza) t.push(Math.abs(alza) + "° hacia " + (alza > 0 ? "arriba" : "abajo")); return t.join(", ") || "Mira al frente" };
 
 function empezar() {
-  soltarTodo(); ruta = []; puntos = []; rastro = []; caja = null; $("plano").hidden = true; tapado = llego = false;
+  soltarTodo(); ruta = []; puntos = []; rastro = []; caja = null; hayPlano = false; tapado = llego = false;
   [x, y, th] = real() ? [AN / 2, 90, -90] : [28, 122, -90]; centro = [x, y];
   aviso(real() ? "En la pantalla, arriba es hacia donde mira tu Dash." : "Llevá a Dash hasta la meta naranja."); prever(); pintar();
 }
@@ -423,6 +426,7 @@ function pintar() {
   $("bola").style.transform = `translate(${pal.x * 62}px,${pal.y * 62}px)`;
   document.querySelectorAll(".gira").forEach(b => b.classList.toggle("on", +b.dataset.gira === giraBot));
   $("ojo").style.left = `calc(50% - (50% - 32px) * ${cab / CAB_MAX})`; $("ojo").style.top = `calc(50% - (50% - 32px) * ${alza / (alza > 0 ? ARRIBA : ABAJO)})`; $("mira").textContent = dondeMira();
+  document.body.classList.toggle("explora", explorando); $("vivo").hidden = !explorando; $("plano").hidden = explorando || modo !== 6 || !hayPlano; $("piso").hidden = explorando || !$("plano").hidden;
   $("rapidez").max = TOPE(); $("rapidez").value = VEL(); $("cuanto").textContent = VEL() + " cm/s"; $("rapidez").disabled = corriendo;
   $("ir").hidden = [0, 3, 4, 5].includes(modo); $("vel").hidden = [3, 4, 5].includes(modo); $("lugar").hidden = modo !== 1 && modo !== 6; $("espacio").value = radioLibre(); $("ir").textContent = modo === 1 ? "Seguir" : modo === 6 ? "Explorar" : "Empezar";
   $("ir").disabled = modo === 6 ? explorando : modo === 1 ? !ruta.length || trazo !== null || siguiendo : corriendo || !$("prog").children.length;
@@ -431,7 +435,7 @@ function pintar() {
 
 // ---- Dibujo del piso ----
 const cv = $("piso"), g = cv.getContext("2d"); let esc = 1;
-function medir() { const a = cv.clientWidth, d = devicePixelRatio || 1; cv.style.height = a * AL / AN + "px"; cv.width = a * d; cv.height = a * AL / AN * d; esc = cv.width / AN; dibujar() }
+function medir() { const a = cv.clientWidth, d = devicePixelRatio || 1; if (!a) return; /* escondido: conserva el tamaño */ cv.style.height = a * AL / AN + "px"; cv.width = a * d; cv.height = a * AL / AN * d; esc = cv.width / AN; dibujar() }
 const circ = (a, b, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(a, b, r, 0, 7); g.fill() };
 function dibujar() {
   const tema = document.documentElement.dataset.theme, osc = tema ? tema === "dark" : matchMedia("(prefers-color-scheme:dark)").matches;
@@ -645,7 +649,7 @@ const MUDOS = "No llegan datos de los sensores", metros = () => { let t = 0; for
 async function explorar() {
   soltarTodo();
   const m0 = problema(); if (real() && m0) return aviso("No se mueve: " + min(m0) + ".");
-  puntos = []; rastro = []; caja = null; $("plano").hidden = true; tapado = false; if (real()) { x = AN / 2; y = AL / 2; th = -90 } centro = [x, y];
+  puntos = []; rastro = []; caja = null; hayPlano = false; tapado = false; if (real()) { x = AN / 2; y = AL / 2; th = -90 } centro = [x, y];
   const yo = corrida, sigue = () => corrida === yo, abierto = real() && !radioLibre(), fin = abierto ? Infinity : Date.now() + 120000, PASO = abierto ? 50 : 30; let seguidos = 0, motivo = null, pantalla = null;
   explorando = true; pintar();
   try { navigator.wakeLock?.request("screen").then(w => { if (explorando && sigue()) pantalla = w; else w.release() }, () => {}) } catch {}
@@ -679,10 +683,15 @@ setInterval(() => { if (exploraba && !explorando) hacerPlano(); exploraba = expl
 // Plano en papel: lo que Dash recorrió con su ancho, y los obstáculos. Une los que están a menos de 25 cm, como si fueran la misma cosa
 function hacerPlano() {
   if (rastro.length < 2) return;
+  const c = document.createElement("canvas"); trazarPlano(c, 1200, rastro, "Final");
+  $("foto").src = c.toDataURL("image/png"); hayPlano = true; pintar();
+}
+setInterval(() => { if (explorando && rastro.length) trazarPlano($("vivo"), 800, [...rastro, [x, y]], "Ahora") }, 500);
+function trazarPlano(c, ancho, rastro, ultimo) {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const l of [rastro, puntos]) for (const p of l) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]) }
   const tam = Math.max(x1 - x0, y1 - y0), mar = 22 + tam * .04, medioX = (x0 + x1) / 2, an = Math.max(110, x1 - x0 + 2 * mar, (y1 - y0 + 2 * mar) * .6), al = Math.max(an * .6, y1 - y0 + 2 * mar), u = an / 110, pie = 34 * u;
   x0 = medioX - an / 2; y0 = (y0 + y1) / 2 - al / 2;
-  const k = 1200 / an, c = document.createElement("canvas"), d = c.getContext("2d"); c.width = 1200; c.height = Math.round((al + pie) * k); d.scale(k, k);
+  const k = ancho / an, d = c.getContext("2d"); c.width = ancho; c.height = Math.round((al + pie) * k); d.scale(k, k);
   d.fillStyle = "#fffdf6"; d.fillRect(0, 0, an, al + pie);
   d.save(); d.beginPath(); d.rect(0, 0, an, al); d.clip(); d.translate(-x0, -y0); d.lineCap = d.lineJoin = "round";
   const cuadro = an > 400 ? 100 : an > 200 ? 50 : 10;
@@ -696,14 +705,13 @@ function hacerPlano() {
   d.strokeStyle = d.fillStyle = "#3b2a1a"; d.lineWidth = gr * 1.25;
   puntos.forEach((p, i) => { d.beginPath(); d.arc(...p, gr, 0, 7); d.fill(); for (let j = i + 1; j < puntos.length; j++) { const q = puntos[j]; if (Math.hypot(p[0] - q[0], p[1] - q[1]) < 25) { d.beginPath(); d.moveTo(...p); d.lineTo(...q); d.stroke() } } });
   const marca = (p, col, t, dy) => { d.fillStyle = col; d.beginPath(); d.arc(...p, 2.2 * u, 0, 7); d.fill(); d.font = `700 ${5 * u}px system-ui`; d.textAlign = "center"; d.lineWidth = 1.4 * u; d.strokeStyle = "#fffdf6"; d.strokeText(t, p[0], p[1] + dy * u); d.fillText(t, p[0], p[1] + dy * u) };
-  marca(rastro[0], "#18803f", "Salida", -4.5); marca(rastro[rastro.length - 1], "#d6361f", "Final", 8);
+  marca(rastro[0], "#18803f", "Salida", -4.5); marca(rastro[rastro.length - 1], "#d6361f", ultimo, 8);
   d.restore(); d.translate(0, al); d.scale(u, u);
   d.fillStyle = "#0d2b33"; d.textAlign = "left"; d.font = "700 6px system-ui"; d.fillText("Mapa de Dash", 5, 9);
   d.font = "4.4px system-ui"; d.fillText("Aproximado. " + metros() + " m, " + (puntos.length === 1 ? "1 obstáculo." : puntos.length + " obstáculos."), 5, 16);
   const regla = [1000, 500, 200, 100, 50, 20].find(n => n / u <= 26) || 20, lr = regla / u;
   d.strokeStyle = "#0d2b33"; d.lineWidth = .8; d.beginPath(); d.moveTo(105 - lr, 11); d.lineTo(105 - lr, 14); d.lineTo(105, 14); d.lineTo(105, 11); d.stroke(); d.textAlign = "center"; d.fillText(regla < 100 ? regla + " cm" : regla / 100 + " m", 105 - lr / 2, 10);
   d.textAlign = "left"; [["#bfe6ee", "Por acá pasó"], ["#3b2a1a", "Acá sintió algo"]].forEach(([col, t], i) => { d.fillStyle = col; d.beginPath(); d.arc(8 + i * 42, 25, 3, 0, 7); d.fill(); d.fillStyle = "#0d2b33"; d.fillText(t, 13 + i * 42, 26.5) });
-  $("foto").src = c.toDataURL("image/png"); $("plano").hidden = false;
 }
 
 // ---- Sonidos ----
@@ -918,6 +926,7 @@ function elegir(i) {
   document.querySelectorAll("#modos button").forEach((b, j) => b.setAttribute("aria-pressed", j === i));
   document.querySelectorAll("[data-p]").forEach(p => p.hidden = +p.dataset.p !== i);
   document.body.classList.toggle("dibuja", i === 1); document.body.classList.toggle("bloq", i === 2); document.body.classList.toggle("cabe", i === 3 || i === 5); if (i !== 3) dejarDeOir(); document.body.classList.toggle("sono", i === 4); prever(); pintar();
+  if (i !== 6 && real() && (x < 12 || y < 12 || x > AN - 12 || y > AL - 12)) { [x, y] = SALIDA; centro = [x, y]; prever() } // explorando se fue de la pantalla
   if (i === 1 && real() && lejos([x, y]) > limite()) { centro = [x, y]; aviso("El círculo ahora está alrededor de donde quedó Dash. Fijate que tenga ese lugar libre.") } // con la palanca o los bloques se fue del círculo
 }
 $("modos").onclick = e => { const b = e.target.closest("button"); if (b) elegir(+b.dataset.m) };
