@@ -125,7 +125,7 @@ ol{list-style:none;margin:0;padding:0}
       <h2>Efectos</h2><div class="fila" id="efectos"></div>
       <h2>Ojo</h2><div id="ojito"></div><div class="fila" id="ojofila"><button data-o="todo">Todo</button><button data-o="nada">Nada</button><button data-o="guino">Guiño</button></div>
       <label class="regla">Brillo del ojo<input type="range" id="brillo" min="0" max="255" step="15" value="255"></label><label class="regla">Luz de la cola<input type="range" id="cola" min="0" max="255" step="15" value="0"></label></section>
-    <section data-p="6"><p class="ayuda">Dash pasea solo, a 10 cm/s como mucho, y busca lugares donde todavía no pasó. Cuando siente algo, frena, lo marca en el mapa y prueba por otro lado. Sin límite, sigue hasta que toques FRENAR; con círculo, para a los 2 minutos.</p><p class="ayuda"><strong>No ve escalones ni desniveles</strong>, y puede chocar cosas finas o bajas. Caminá cerca de Dash con el celular y la pantalla prendida: si se aleja mucho se corta el Bluetooth. El mapa es aproximado y se tuerce un poco más cuanto más recorre.</p></section>
+    <section data-p="6"><p class="ayuda">Dash pasea solo, a 10 cm/s como mucho, y busca lugares donde todavía no pasó. Cuando siente algo, frena, lo marca en el mapa y prueba por otro lado. Sin límite, sigue hasta que toques FRENAR; con círculo, para a los 2 minutos.</p><p class="ayuda"><strong>No ve escalones ni desniveles</strong>, y puede chocar cosas finas, bajas, negras o brillantes, como una bolsa de basura. Si choca, retrocede y busca otro lado. Caminá cerca de Dash con el celular y la pantalla prendida: si se aleja mucho se corta el Bluetooth. El mapa es aproximado y se tuerce un poco más cuanto más recorre.</p></section>
   </div>
 </main>
 <div id="barra"><div class="in"><button id="ir" hidden></button><button id="frenar">FRENAR</button></div></div>
@@ -235,13 +235,13 @@ async function vaciar() {
   enviando = false;
 }
 const mandarFreno = () => { andando = false; return enviar(FRENO, true).catch(e => { if (real()) aviso("No pude mandar el freno (" + causa(e) + "). Levantá a Dash.") }) };
-function leerCuerpo(v) { s.tCuerpo = Date.now(); s.alzado = !!(v.getUint8(11) & 4); vigilar(); leerRuido(v) }
+function leerCuerpo(v) { s.tCuerpo = Date.now(); const gp = v.getUint8(11) & 1; if (gp && !s.golpe) s.tGolpe = s.tCuerpo; s.golpe = gp; s.alzado = !!(v.getUint8(11) & 4); vigilar(); leerRuido(v) }
 function leerRuedas(v) {
   const b = i => v.getUint8(i), n = { yaw: b(13) << 8 | b(12), izq: b(15) << 8 | b(14), der: b(17) << 8 | b(16) }, primera = !s.tRuedas;
   s.tRuedas = Date.now(); s.derecha = b(6); s.izquierda = b(7); s.adelante = Math.max(b(6), b(7)); s.atras = b(8);
   if (!primera) { // posición estimada con ruedas y giro
     const d = (delta(n.izq, s.izq, 16) + delta(n.der, s.der, 16)) / 2 / CUENTAS;
-    const gr = -delta(n.yaw, s.yaw, 12) / 1000 / RAD; ven.d += d; ven.g += gr; th = vuelta(th + gr); x += Math.cos(th * RAD) * d; y += Math.sin(th * RAD) * d;
+    const gr = -delta(n.yaw, s.yaw, 12) / 1000 / RAD; ven.d += d; ven.g += gr; s.cm = (s.cm || 0) + d; th = vuelta(th + gr); x += Math.cos(th * RAD) * d; y += Math.sin(th * RAD) * d;
   }
   Object.assign(s, n); vigilar();
 }
@@ -259,15 +259,29 @@ function problema() {
   if (Date.now() - Math.min(s.tCuerpo, s.tRuedas) > VIEJO) return "No llegan datos de los sensores";
   return null;
 }
-const algo = sen => real() ? (sen > 0 ? s.adelante : s.atras) >= (VEL() > 20 ? 6 : UMBRAL) /* rápido: frena con la primera señal */ : rayos(sen);
+const algo = sen => real() ? (sen > 0 ? s.adelante : s.atras) >= (explorando ? 5 : VEL() > 20 ? 6 : UMBRAL) /* rápido: frena con la primera señal */ : rayos(sen);
 const donde = sen => sen > 0 ? "Hay algo adelante" : "Hay algo atrás";
 let sentido = 0; // hacia dónde va ahora con la palanca o el dibujo
+// Choques que el sensor de adelante no vio, solo al explorar y yendo para adelante: Dash avisa un golpe, las ruedas casi no avanzan o se desvía de la recta
+const CHOCO = "Chocó con algo que no vio";
+function choco() {
+  const t = Date.now(), m = movReal; if (!explorando || !(m.cm > 0)) return null;
+  if (!m.t0) { m.t0 = m.tv = t; m.th0 = th; m.cv = s.cm || 0; return null }
+  if (t - m.t0 > 500 && (s.tGolpe > m.t0 + 500 || s.golpe && s.tGolpe > m.t0)) return "golpe"; // el sacudón de arrancar no cuenta, salvo que siga
+  if (Math.abs(vuelta(th - m.th0)) > 10) return "desvío"; // más de 10 grados en 0,6 segundos: un desvío lento es normal
+  if (t - (m.tg || m.t0) >= 600) { m.tg = t; m.th0 = th }
+  if (t - m.t0 < 1300 || t > m.t0 + m.seg * 1000 - 300) { m.tv = t; m.cv = s.cm; return null } // al arrancar y al frenar va más lento
+  if (t - m.tv >= 600) { const hizo = s.cm - m.cv, debia = m.cm / m.seg * (t - m.tv) / 1000; m.tv = t; m.cv = s.cm; if (hizo < debia * .25) return "ruedas" }
+  return null;
+}
+let ultimoChoque = "";
 function vigilar() {
   if (!real()) return;
+  if (movReal) { const c = choco(); if (c) { ultimoChoque = c; return movReal.fin(CHOCO) } }
   if (movReal) { const m = problema() || (movReal.cm && algo(movReal.cm) ? donde(movReal.cm) : (siguiendo || explorando) && movReal.cm && saliendo(Math.sign(movReal.cm)) ? BORDE : null); if (m) movReal.fin(m) }
   else if (andando) { const m = problema(); if (m) { soltarTodo(); aviso("Frenó solo: " + min(m) + ".") } else if (sentido && algo(sentido)) chocar(sentido) }
 }
-const VERSION = 16, causa = e => { // Bluefy puede rechazar con un número o un texto, sin .message
+const VERSION = 17, causa = e => { // Bluefy puede rechazar con un número o un texto, sin .message
   if (e === undefined || e === null) return "sin detalle";
   if (typeof e !== "object") return "código " + e;
   const t = [e.name, e.message].filter(Boolean).join(": ");
@@ -385,7 +399,7 @@ function tramo(cm, g) { // g positivo = izquierda
   if (m) return Promise.resolve(m);
   return new Promise(ok => {
     const seg = duracion(cm, g);
-    const yo = movReal = { cm, g, fin: mot => { if (movReal !== yo) return; movReal = null; clearTimeout(yo.r); mandarFreno().then(() => ok(mot)) } };
+    const yo = movReal = { cm, g, seg, fin: mot => { if (movReal !== yo) return; movReal = null; clearTimeout(yo.r); mandarFreno().then(() => ok(mot)) } };
     yo.r = setTimeout(() => yo.fin(null), (seg + ASIENTA) * 1000);
     enviar(pose(cm, 0, g, seg, cm > 0 ? 0 : cm < 0 ? 1 : 2, true)).catch(e => yo.fin("No salió la orden: " + causa(e)));
   });
@@ -650,7 +664,7 @@ async function explorar() {
   soltarTodo();
   const m0 = problema(); if (real() && m0) return aviso("No se mueve: " + min(m0) + ".");
   puntos = []; rastro = []; caja = null; hayPlano = false; tapado = false; if (real()) { x = AN / 2; y = AL / 2; th = -90 } centro = [x, y];
-  const yo = corrida, sigue = () => corrida === yo, abierto = real() && !radioLibre(), fin = abierto ? Infinity : Date.now() + 120000, PASO = abierto ? 50 : 30; let seguidos = 0, motivo = null, pantalla = null;
+  const yo = corrida, sigue = () => corrida === yo, abierto = real() && !radioLibre(), fin = abierto ? Infinity : Date.now() + 120000, PASO = abierto ? 50 : 30; let seguidos = 0, motivo = null, pantalla = null, choques = 0;
   explorando = true; pintar();
   try { navigator.wakeLock?.request("screen").then(w => { if (explorando && sigue()) pantalla = w; else w.release() }, () => {}) } catch {}
   // Si los sensores se callan un momento, Dash ya frenó: espera hasta 6 segundos y sigue
@@ -663,18 +677,19 @@ async function explorar() {
       let giro = 0;
       if (!m) { seguidos = 0; if (novedad() < 25) giro = rumboNuevo(0) }
       else if (m === BORDE) giro = vuelta(Math.atan2(centro[1] - y, centro[0] - x) / RAD - th) + Math.random() * 70 - 35;
-      else if (m === donde(1)) {
-        const dif = real() ? s.izquierda - s.derecha : 0, a = (th + (dif > 5 ? -20 : dif < -5 ? 20 : 0)) * RAD, r = RADIO + (real() ? 10 : ALCANCE), p = [x + Math.cos(a) * r, y + Math.sin(a) * r];
+      else if (m === donde(1) || m === CHOCO) {
+        const dif = real() ? s.izquierda - s.derecha : 0, a = (th + (dif > 5 ? -20 : dif < -5 ? 20 : 0)) * RAD, r = RADIO + (m === CHOCO ? 3 : real() ? 10 : ALCANCE), p = [x + Math.cos(a) * r, y + Math.sin(a) * r];
         if (!puntos.some(q => Math.hypot(p[0] - q[0], p[1] - q[1]) < 5)) { puntos.push(p); agrandar(p) }
         if (++seguidos > 12) { motivo = "No encuentro por dónde salir"; break }
-        const atras = Math.min(8, hastaBorde(-1)), at = atras < 2 ? null : await hacer(-atras, 0); if (!sigue()) return;
+        if (m === CHOCO) { choques++; aviso("Chocó con algo que no vio (" + ultimoChoque + "). Retrocede.") }
+        const atras = Math.min(m === CHOCO ? 15 : 8, hastaBorde(-1)), at = atras < 2 ? null : await hacer(-atras, 0); if (!sigue()) return;
         if (at && at !== donde(-1) && at !== BORDE) { motivo = at; break }
         giro = seguidos > 4 ? 60 + Math.random() * 240 : rumboNuevo(45);
       } else { motivo = m; break }
       if (Math.abs(vuelta(giro)) > MIN_GIRO) { const g = await girar(giro); if (!sigue()) return; if (g) { motivo = g; break } }
     }
     explorando = false; tapado = false; corrida++; pintar();
-    aviso((motivo ? "Se detuvo: " + min(motivo) + ". " : "Terminó de explorar. ") + "Recorrió " + metros() + " m y marcó " + (puntos.length === 1 ? "1 obstáculo." : puntos.length + " obstáculos."));
+    aviso((motivo ? "Se detuvo: " + min(motivo) + ". " : "Terminó de explorar. ") + "Recorrió " + metros() + " m y marcó " + (puntos.length === 1 ? "1 obstáculo." : puntos.length + " obstáculos.") + (choques ? " Chocó " + choques + (choques === 1 ? " vez." : " veces.") : ""));
   } finally { pantalla?.release().catch(() => {}) }
 }
 let exploraba = false;
