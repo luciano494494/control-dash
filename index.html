@@ -64,7 +64,7 @@ canvas{display:block;width:100%;border-radius:14px}
 #hogar{grid-template-columns:repeat(3,minmax(0,1fr))}#solas[aria-pressed=true]{background:#f08a24;color:#1d1200}
 #cuarto{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;font-weight:600}#editar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}#editar[hidden]{display:none}
 #nomcuarto,#renombre{font:600 17px system-ui,sans-serif;width:100%;min-height:46px;padding:4px 12px;border:2px solid var(--key);border-radius:12px;background:var(--bg);color:var(--ink)}#siguiente{background:var(--key);color:#fff}
-#cuales{display:flex;flex-wrap:wrap;gap:7px}#cuales button{min-height:42px;font-size:15px}#cuales button[aria-pressed=true]{background:#f08a24;color:#1d1200}
+#formas{grid-template-columns:repeat(2,minmax(0,1fr))}#cuales{display:flex;flex-wrap:wrap;gap:7px}#cuales button{min-height:42px;font-size:15px}#cuales button[aria-pressed=true]{background:#f08a24;color:#1d1200}
 #pedir{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}#orden{font:600 17px system-ui,sans-serif;min-height:52px;padding:6px 14px;border:2px solid var(--key);border-radius:12px;background:var(--bg);color:var(--ink);width:100%}#pedir button{background:var(--key);color:#fff}
 #hechas{display:grid;gap:5px}#hechas li{padding:8px 12px;border-radius:10px;background:var(--soft)}#hechas li.ya{opacity:.6}#hechas li.ahora{box-shadow:0 0 0 3px #f08a24}#hechas li.mal{box-shadow:0 0 0 3px var(--stop)}
 #ejemplos{display:flex;flex-wrap:wrap;gap:7px}#ejemplos button{font-size:14px;min-height:42px;text-align:left}
@@ -112,7 +112,7 @@ ol{list-style:none;margin:0;padding:0}
 <main class="in">
   <div id="marco"><div id="linea"><p id="aviso" aria-live="polite"></p><button id="otra">Empezar de nuevo</button></div>
   <div class="fila" id="hogar"><button id="escasa">Esta es su casa</button><button id="volver">Volver a casa</button><button id="solas" aria-pressed="true">Luces solas</button></div>
-  <div id="cuarto"><label for="nomcuarto">Cuarto</label><input id="nomcuarto" type="text" maxlength="24" autocomplete="off" enterkeyhint="done"><button id="siguiente">Siguiente cuarto</button></div><div class="fila" id="comunes"></div>
+  <div id="cuarto"><label for="nomcuarto">Cuarto</label><input id="nomcuarto" type="text" maxlength="24" autocomplete="off" enterkeyhint="done"><button id="siguiente">Siguiente cuarto</button></div><div class="fila" id="comunes"></div><div class="fila" id="formas"><button data-f="contorno">Solo el contorno</button><button data-f="todo">Recorrer todo</button></div>
   <button id="via" hidden>Las luces de Dash no cambiaron</button><p class="ayuda" id="diag" hidden></p>
   <canvas id="piso" role="img" aria-label="Piso visto desde arriba, con Dash"></canvas>
   <canvas id="vivo" role="img" aria-label="Mapa de lo que Dash va recorriendo" hidden></canvas><div id="plano" hidden><h2>Mis cuartos</h2><div id="cuales"></div><img id="foto" alt="Mapa aproximado de los cuartos que recorrió Dash"><div id="editar" hidden><input id="renombre" type="text" maxlength="24" autocomplete="off" enterkeyhint="done" aria-label="Nombre del cuarto"><button id="quitar">Borrar</button></div><p class="ayuda" id="pistaplano"></p></div></div>
@@ -137,7 +137,7 @@ ol{list-style:none;margin:0;padding:0}
     <section data-p="7" style="display:grid;gap:10px"><form id="pedir"><input id="orden" type="text" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="Avanzá 20 y decí hola" aria-label="Orden para Dash"><button id="mandar">Mandar</button></form>
       <ol id="hechas" aria-live="polite"></ol>
       <p class="ayuda">Escribile, o tocá el micrófono del teclado y dictale. Podés juntar varias con «y» o con comas. Entiende, por ejemplo:</p><div id="ejemplos"></div></section>
-    <section data-p="6" style="display:grid;gap:10px"><p class="ayuda">Ponele nombre al cuarto y tocá Explorar. Cuando Dash pase al otro, tocá «Siguiente cuarto»: sigue andando y el mapa continúa. También podés frenarlo y llevarlo con la Palanca. Si lo levantás, pierde su lugar y el cuarto que sigue se dibuja aparte.</p><p class="ayuda" id="dondecasa"></p><p class="ayuda">Dash pasea solo, a 10 cm/s como mucho, y busca lugares donde todavía no pasó. Cuando siente algo, frena, lo marca en el mapa y prueba por otro lado. Sin límite, sigue hasta que toques FRENAR; con círculo, para a los 2 minutos.</p><p class="ayuda"><strong>No ve escalones ni desniveles</strong>, y puede chocar cosas finas, bajas, negras o brillantes, como una bolsa de basura. Si choca, retrocede y busca otro lado. Caminá cerca de Dash con el celular y la pantalla prendida: si se aleja mucho se corta el Bluetooth. El mapa es aproximado y se tuerce un poco más cuanto más recorre.</p></section>
+    <section data-p="6" style="display:grid;gap:10px"><p class="ayuda"><strong>Solo el contorno:</strong> cerrá la puerta, ponele nombre al cuarto y tocá Explorar. Dash va derecho hasta una pared, avanza unos cm al costado, vuelve a mirar si la pared sigue ahí, y repite hasta dar toda la vuelta. Si la puerta queda abierta, sigue la pared y sale.</p><p class="ayuda"><strong>Recorrer todo:</strong> pasea por el medio. Cuando pase a otro cuarto, tocá «Siguiente cuarto» y el mapa continúa.</p><p class="ayuda">Entre un cuarto y otro llevalo con la Palanca. Si lo levantás, pierde su lugar y el cuarto que sigue se dibuja aparte.</p><p class="ayuda" id="dondecasa"></p><p class="ayuda">Dash pasea solo, a 10 cm/s como mucho, y busca lugares donde todavía no pasó. Cuando siente algo, frena, lo marca en el mapa y prueba por otro lado. Al recorrer todo sin límite, sigue hasta que toques FRENAR; con círculo, para a los 2 minutos.</p><p class="ayuda"><strong>No ve escalones ni desniveles</strong>, y puede chocar cosas finas, bajas, negras o brillantes, como una bolsa de basura. Si choca, retrocede y busca otro lado. Caminá cerca de Dash con el celular y la pantalla prendida: si se aleja mucho se corta el Bluetooth. El mapa es aproximado y se tuerce un poco más cuanto más recorre.</p></section>
   </div>
 </main>
 <div id="barra"><div class="in"><button id="ir" hidden></button><button id="frenar">FRENAR</button></div></div>
@@ -294,7 +294,7 @@ function vigilar() {
   if (movReal) { const m = problema() || (movReal.cm && algo(movReal.cm) ? donde(movReal.cm) : (siguiendo || explorando) && movReal.cm && saliendo(Math.sign(movReal.cm)) ? BORDE : null); if (m) movReal.fin(m) }
   else if (andando) { const m = problema(); if (m) { soltarTodo(); aviso("Frenó solo: " + min(m) + ".") } else if (sentido && algo(sentido)) chocar(sentido) }
 }
-const VERSION = 20, causa = e => { // Bluefy puede rechazar con un número o un texto, sin .message
+const VERSION = 21, causa = e => { // Bluefy puede rechazar con un número o un texto, sin .message
   if (e === undefined || e === null) return "sin detalle";
   if (typeof e !== "object") return "código " + e;
   const t = [e.name, e.message].filter(Boolean).join(": ");
@@ -323,7 +323,8 @@ function chocar(sen) {
 // ---- Lo que piden la palanca y el dibujo: [cm/s, grados/s], giro positivo = derecha ----
 let espacio = lee("tres.esp", 50), centro = [0, 0], recorto = false; if (![30, 50, 75, 0].includes(espacio)) espacio = 50;
 let espacioExp = lee("tres.espexp", 0); if (![30, 50, 75, 0].includes(espacioExp)) espacioExp = 0;
-const radioLibre = () => modo === 6 ? espacioExp : espacio, limite = () => real() && radioLibre() ? radioLibre() - RADIO : Infinity, lejos = p => Math.hypot(p[0] - centro[0], p[1] - centro[1]); // al círculo se le resta el cuerpo de Dash
+let forma = lee("tres.forma", "contorno") === "todo" ? "todo" : "contorno", contorneando = false;
+const radioLibre = () => modo === 6 ? (forma === "todo" ? espacioExp : 0) : espacio, limite = () => real() && radioLibre() ? radioLibre() - RADIO : Infinity, lejos = p => Math.hypot(p[0] - centro[0], p[1] - centro[1]); // al círculo se le resta el cuerpo de Dash
 const meter = p => { const l = lejos(p), m = limite(); if (l <= m) return p; recorto = true; return [centro[0] + (p[0] - centro[0]) * m / l, centro[1] + (p[1] - centro[1]) * m / l] };
 const BORDE = "Dash llegó al borde del espacio libre", saliendo = (sg = 1) => lejos([x, y]) > limite() + 4 && sg * (Math.cos(th * RAD) * (x - centro[0]) + Math.sin(th * RAD) * (y - centro[1])) > 0;
 // Pasa el dibujo a rectas que no se apartan más de 3 cm: menos vueltas para Dash
@@ -378,7 +379,7 @@ const SALIDA = [AN / 2, 90];
 function mudar(nx, ny, nth) {
   const a = (nth - th) * RAD, c = Math.cos(a), d = Math.sin(a), x0 = x, y0 = y, f = p => [nx + (p[0] - x0) * c - (p[1] - y0) * d, ny + (p[0] - x0) * d + (p[1] - y0) * c];
   if (casa) casa = [...f(casa), vuelta(casa[2] + nth - th)];
-  const fk = p => [...f(p), p[2]]; huella = huella.map(f); rastro = rastro.map(fk); puntos = puntos.map(fk); previos = previos.map(fk); if (ultHuella) ultHuella = f(ultHuella);
+  const fk = p => [...f(p), p[2]]; huella = huella.map(f); rastro = rastro.map(fk); puntos = puntos.map(fk); previos = previos.map(fk); for (const k in contornos) contornos[k].p = contornos[k].p.map(f); if (ultHuella) ultHuella = f(ultHuella);
   x = nx; y = ny; th = nth;
 }
 function marcarCasa() { casa = [x, y, th]; huella = [[x, y]]; ultHuella = [x, y] }
@@ -432,7 +433,7 @@ async function tramo(cm, g) { // g positivo = izquierda. Hace el tramo y, si que
   if (!real()) return tramoSolo(cm, g);
   const yo = corrida, antes = th, m = await tramoSolo(cm, g); if (m) return m;
   const desvio = () => vuelta(th - antes + g); ultDesvio = desvio();
-  if (Math.abs(cm) >= 10 && Math.abs(ultDesvio) < 30) { const i = cm > 0 ? 0 : 1; tuerce[i] = topar(tuerce[i] + .7 * ultDesvio / Math.abs(cm), -.25, .25); guarda("tres.tuerce", tuerce) }
+  if (Math.abs(cm) >= 10 && Math.abs(ultDesvio) < 30) { const i = cm > 0 ? 0 : 1; tuerce[i] = topar(tuerce[i] + .7 * Math.min(1, Math.abs(cm) / 50) * ultDesvio / Math.abs(cm), -.25, .25); guarda("tres.tuerce", tuerce) }
   for (let i = 0; i < 2 && Math.abs(desvio()) > 2.5 && Math.abs(desvio()) < 30; i++) { if (corrida !== yo || !real()) return "Frenado"; const e = await tramoSolo(0, desvio()); if (e) return e }
   return null;
 }
@@ -449,7 +450,7 @@ function tramoSolo(cm, g) {
   });
 }
 function soltarTodo() {
-  corrida++; corriendo = false; siguiendo = false; explorando = volviendo = false; velProg = null; incDedo = null; $("sostener").classList.remove("on"); pal = { x: 0, y: 0 }; dedo = null; giraBot = 0; giraDedo = null; teclas.clear(); sentido = 0;
+  corrida++; corriendo = false; siguiendo = false; explorando = volviendo = contorneando = false; velProg = null; incDedo = null; $("sostener").classList.remove("on"); pal = { x: 0, y: 0 }; dedo = null; giraBot = 0; giraDedo = null; teclas.clear(); sentido = 0;
   const t = tramoSim; tramoSim = null; t?.ok("Frenado");
   if (movReal) movReal.fin("Frenado"); else if (real()) mandarFreno();
   document.querySelectorAll(".va").forEach(b => b.classList.remove("va"));
@@ -488,8 +489,8 @@ function pintar() {
   document.body.classList.toggle("explora", paseando()); $("vivo").hidden = !paseando(); $("plano").hidden = paseando() || modo !== 6 || !listaCuartos().length; $("piso").hidden = paseando() || !$("plano").hidden;
   $("rapidez").max = TOPE(); $("rapidez").value = VEL(); $("cuanto").textContent = VEL() + " cm/s"; $("rapidez").disabled = corriendo;
   $("ir").hidden = [0, 3, 4, 5, 7].includes(modo); $("mandar").disabled = corriendo; $("escasa").disabled = paseando(); $("volver").disabled = !casa || volviendo; $("solas").setAttribute("aria-pressed", luzSola); $("hogar").hidden = $("cuarto").hidden = modo !== 6; $("comunes").hidden = modo !== 6 || !GENERICO.test(nombreAhora());
-  if (!escribiendo()) $("nomcuarto").value = nombreAhora(); $("siguiente").disabled = cuarto === null;
-  $("dondecasa").textContent = casa ? "Su casa está marcada. Si lo levantás, hay que marcarla otra vez." : "Poné a Dash en su casa y tocá «Esta es su casa». Si no, su casa es donde empieza a explorar."; $("vel").hidden = [3, 4, 5].includes(modo); $("lugar").hidden = modo !== 1 && modo !== 6; $("espacio").value = radioLibre(); $("ir").textContent = modo === 1 ? "Seguir" : modo === 6 ? "Explorar" : "Empezar";
+  if (!escribiendo()) $("nomcuarto").value = nombreAhora(); $("siguiente").disabled = cuarto === null || contorneando;
+  $("dondecasa").textContent = casa ? "Su casa está marcada. Si lo levantás, hay que marcarla otra vez." : "Poné a Dash en su casa y tocá «Esta es su casa». Si no, su casa es donde empieza a explorar."; $("vel").hidden = [3, 4, 5].includes(modo); $("lugar").hidden = modo !== 1 && !(modo === 6 && forma === "todo"); $("formas").hidden = modo !== 6 || paseando(); document.querySelectorAll("#formas button").forEach(b => b.setAttribute("aria-pressed", b.dataset.f === forma)); $("espacio").value = radioLibre(); $("ir").textContent = modo === 1 ? "Seguir" : modo === 6 ? "Explorar" : "Empezar";
   $("ir").disabled = modo === 6 ? paseando() : modo === 1 ? !ruta.length || trazo !== null || siguiendo : corriendo || !$("prog").children.length;
   $("prog").inert = $("caja").inert = corriendo; $("borrar").disabled = corriendo || !$("prog").children.length;
 }
@@ -694,7 +695,8 @@ setInterval(() => { if (incDedo !== null && Date.now() - incT > 1000) { soltarTo
 // ---- Cuartos: un mapa es todo lo recorrido sin que Dash pierda su lugar. n: nombres, r: recorrido, p: obstáculos; cada punto es [x, y, número de cuarto] y -1 no es de ninguno ----
 const GENERICO = /^Cuarto \d+$/, entero = q => [Math.round(q[0]), Math.round(q[1]), q[2]], deCuarto = q => q[2] >= 0;
 const sano = l => Array.isArray(l) ? l.filter(q => Array.isArray(q) && q.length === 3 && q.every(Number.isFinite)) : [];
-let mapas = lee("tres.mapas", []); mapas = (Array.isArray(mapas) ? mapas : []).filter(m => m && Array.isArray(m.n)).map(m => ({ n: m.n, r: sano(m.r), p: sano(m.p) })).filter(m => m.r.length > 1);
+const sanoC = c => { const s = {}; if (c && typeof c === "object") for (const k in c) { const p = Array.isArray(c[k]?.p) ? c[k].p.filter(q => Array.isArray(q) && q.length === 2 && q.every(Number.isFinite)) : []; if (p.length > 1) s[k] = { p, ok: !!c[k].ok } } return s };
+let mapas = lee("tres.mapas", []), contornos = {}; mapas = (Array.isArray(mapas) ? mapas : []).filter(m => m && Array.isArray(m.n)).map(m => ({ n: m.n, r: sano(m.r), p: sano(m.p), c: sanoC(m.c) })).filter(m => m.r.length > 1);
 let mapa = null, cuarto = null, corte = true, previos = [], viendo = null, noGuardo = false; // corte: perdió su lugar, lo próximo va en un mapa aparte. previos: lo recorrido de los cuartos anteriores
 const listaCuartos = () => mapas.flatMap(m => m.n.map((n, k) => ({ m, k, n })).filter(c => c.n && c.m.r.some(q => q[2] === c.k)));
 function unico(t, propio) { const hay = new Set(mapas.flatMap(m => m.n).filter(n => n && n !== propio)); let n = t; for (let i = 2; hay.has(n); i++) n = t + " " + i; return n }
@@ -704,10 +706,10 @@ const nombreAhora = () => cuarto === null ? nuevo : mapa.n[cuarto], escribiendo 
 function perderLugar() { corte = true; if (cuarto !== null) { cuarto = null; nuevo = generico() } }
 function abrirCuarto() { mapa.n.push(unico(nuevo)); cuarto = mapa.n.length - 1; previos = rastro.filter(deCuarto) }
 function guardarMapas() {
-  if (mapa) { mapa.r = rastro.filter(deCuarto).map(entero); mapa.p = puntos.filter(deCuarto).map(entero) }
-  try { localStorage.setItem("tres.mapas", JSON.stringify(mapas.filter(m => !m.sim && m.r.length > 1).map(({ n, r, p }) => ({ n, r, p })))); noGuardo = false } catch { noGuardo = true }
+  if (mapa) { mapa.r = rastro.filter(deCuarto).map(entero); mapa.p = puntos.filter(deCuarto).map(entero); mapa.c = {}; for (const k in contornos) if (contornos[k].p.length > 1) mapa.c[k] = { p: contornos[k].p.map(q => [Math.round(q[0]), Math.round(q[1])]), ok: contornos[k].ok } }
+  try { localStorage.setItem("tres.mapas", JSON.stringify(mapas.filter(m => !m.sim && m.r.length > 1).map(({ n, r, p, c }) => ({ n, r, p, c })))); noGuardo = false } catch { noGuardo = true }
 }
-function cerrarMapa() { if (mapa) guardarMapas(); perderLugar(); mapa = null; mapas = mapas.filter(m => m.r.length > 1); rastro = []; puntos = []; previos = []; caja = null }
+function cerrarMapa() { if (mapa) guardarMapas(); perderLugar(); mapa = null; mapas = mapas.filter(m => m.r.length > 1); rastro = []; puntos = []; previos = []; contornos = {}; caja = null }
 // De qué cuarto es un lugar: si ya se había recorrido en un cuarto anterior, sigue siendo de ese
 function dueno(p) { let k = cuarto, d = 25; for (const q of previos) { const l = Math.hypot(p[0] - q[0], p[1] - q[1]); if (l < d) { d = l; k = q[2] } } return k }
 function nombrar(t) {
@@ -729,11 +731,12 @@ $("siguiente").onclick = () => {
 setInterval(() => { if (explorando) guardarMapas() }, 5000);
 // Todos los mapas en un dibujo. Los que no comparten lugar van uno al lado del otro
 function juntar() {
-  const D = { r: [], p: [], n: [], casa: null, partes: 0, titulo: "Toda la casa" }; let der = 0;
-  for (const m of mapas) {
-    if (m.r.length < 2) continue;
-    const t = [...m.r, ...m.p], dx = (D.partes ? der + 70 : 0) - t.reduce((a, q) => Math.min(a, q[0]), Infinity), dy = -t.reduce((a, q) => Math.min(a, q[1]), Infinity), b = D.n.length, f = q => [q[0] + dx, q[1] + dy, q[2] + b];
-    D.r.push(...m.r.map(f)); D.p.push(...m.p.map(f)); D.n.push(...m.n); D.partes++; der = t.reduce((a, q) => Math.max(a, q[0]), -Infinity) + dx;
+  const D = { r: [], p: [], n: [], c: {}, casa: null, partes: 0, titulo: "Toda la casa" }, AIRE = 70, cajas = mapas.filter(m => m.r.length > 1).map(m => { const t = [...m.r, ...m.p, ...Object.values(m.c).flatMap(c => c.p)], ext = (i, f, a) => t.reduce((b, q) => f(b, q[i]), a); const x0 = ext(0, Math.min, Infinity), y0 = ext(1, Math.min, Infinity); return { m, x0, y0, w: ext(0, Math.max, -Infinity) - x0, h: ext(1, Math.max, -Infinity) - y0 } });
+  const tope = Math.max(...cajas.map(c => c.w), 1.1 * Math.sqrt(cajas.reduce((a, c) => a + (c.w + AIRE) * (c.h + AIRE), 0))); let cx = 0, cy = 0, fila = 0; // en renglones, para que entren
+  for (const { m, x0, y0, w, h } of cajas) {
+    if (cx && cx + w > tope) { cx = 0; cy += fila + AIRE; fila = 0 }
+    const dx = cx - x0, dy = cy - y0, b = D.n.length, f = q => [q[0] + dx, q[1] + dy, q[2] + b]; cx += w + AIRE; fila = Math.max(fila, h);
+    D.r.push(...m.r.map(f)); D.p.push(...m.p.map(f)); D.n.push(...m.n); D.partes++; for (const k in m.c) D.c[+k + b] = { ok: m.c[k].ok, p: m.c[k].p.map(q => [q[0] + dx, q[1] + dy]) };
     if (m === mapa && !corte && casa) D.casa = [casa[0] + dx, casa[1] + dy];
   }
   return D;
@@ -743,15 +746,15 @@ function mostrarCuartos() {
   $("cuales").replaceChildren(...[null, ...l].map(c => { const b = document.createElement("button"); b.textContent = c ? c.n : "Toda la casa"; b.setAttribute("aria-pressed", c === viendo); b.onclick = () => { viendo = c; mostrarCuartos() }; return b }));
   $("editar").hidden = !viendo; if (viendo) $("renombre").value = viendo.n;
   $("pistaplano").textContent = noGuardo ? "No pude guardarlos en este celular: el navegador no lo permitió. Si salís de la página, se pierden." : mapas.some(m => m.sim) ? "Los cuartos del simulador no se guardan." : "Se guardan solos en este celular, dentro de este navegador. Si borrás sus datos, se pierden.";
-  if (l.length) { const c = document.createElement("canvas"), v = viendo, de = q => q[2] === v.k; trazarPlano(c, 1200, v ? { r: v.m.r.filter(de), p: v.m.p.filter(de), n: v.m.n, casa: null, titulo: v.n } : juntar()); $("foto").src = c.toDataURL("image/png") }
+  if (l.length) { const c = document.createElement("canvas"), v = viendo, de = q => q[2] === v.k; trazarPlano(c, 1200, v ? { r: v.m.r.filter(de), p: v.m.p.filter(de), n: v.m.n, c: v.m.c[v.k] ? { [v.k]: v.m.c[v.k] } : {}, casa: null, titulo: v.n } : juntar()); $("foto").src = c.toDataURL("image/png") }
   pintar();
 }
 $("renombre").onchange = e => { const t = e.target.value.replace(/\s+/g, " ").trim(); if (viendo && t) { viendo.m.n[viendo.k] = unico(t, viendo.n); guardarMapas() } mostrarCuartos() };
 $("quitar").onclick = () => {
   if (!viendo) return; const b = $("quitar"), { m, k, n } = viendo;
   if (b.textContent === "Borrar") { b.textContent = "¿Seguro? Tocá otra vez"; setTimeout(() => { b.textContent = "Borrar" }, 4000); return }
-  const queda = q => q[2] !== k; m.r = m.r.filter(queda); m.p = m.p.filter(queda); m.n[k] = null;
-  if (m === mapa) { rastro = rastro.filter(queda); puntos = puntos.filter(queda); previos = previos.filter(queda); if (cuarto === k) { cuarto = null; nuevo = generico() } if (m.r.length < 2) cerrarMapa() }
+  const queda = q => q[2] !== k; m.r = m.r.filter(queda); m.p = m.p.filter(queda); delete m.c[k]; m.n[k] = null;
+  if (m === mapa) { delete contornos[k]; rastro = rastro.filter(queda); puntos = puntos.filter(queda); previos = previos.filter(queda); if (cuarto === k) { cuarto = null; nuevo = generico() } if (m.r.length < 2) cerrarMapa() }
   mapas = mapas.filter(o => o.r.length > 1); viendo = null; guardarMapas(); mostrarCuartos(); aviso("Borré " + n + ".");
 };
 
@@ -780,12 +783,82 @@ const novedad = () => { const q = [x + Math.cos(th * RAD) * 50, y + Math.sin(th 
 const MUDOS = "No llegan datos de los sensores", SALTO = 25, metros = (r = rastro) => { let t = 0; for (let i = 1; i < r.length; i++) { const l = Math.hypot(r[i][0] - r[i - 1][0], r[i][1] - r[i - 1][1]); if (l < SALTO) t += l } return (t / 100).toFixed(1).replace(".", ",") };
 // Si los sensores se callan un momento, Dash ya frenó: espera hasta 6 segundos y sigue
 async function insistir(cm, g, sigue) { const m = await tramo(cm, g); if (m !== MUDOS || !sigue()) return m; aviso("Perdí la señal de Dash. Acercate."); for (let i = 0; i < 60 && sigue(); i++) { await dormir(100); if (!problema()) return null } return m }
-async function explorar() {
-  soltarTodo();
-  const m0 = problema(); if (real() && m0) return aviso("No se mueve: " + min(m0) + ".");
-  if (corte || !mapa) { cerrarMapa(); if (real()) mudar(AN / 2, AL / 2, -90); mapa = { n: [], r: [], p: [], sim: !real() }; mapas.push(mapa); corte = false }
+function prepararMapa() {
+  if (corte || !mapa) { cerrarMapa(); if (real()) mudar(AN / 2, AL / 2, -90); mapa = { n: [], r: [], p: [], c: {}, sim: !real() }; mapas.push(mapa); corte = false }
   rastro = rastro.filter(deCuarto); puntos = puntos.filter(deCuarto); if (cuarto === null) abrirCuarto();
   viendo = null; caja = null; tapado = false; centro = [x, y]; if (!casa) marcarCasa();
+}
+async function esperarNombre(sigue) { if (escribiendo()) { aviso("Dash espera a que termines de escribir."); while (escribiendo() && sigue()) await dormir(100) } return sigue() }
+// ---- Contorno: con la pared a la izquierda, avanza unos cm al costado, vuelve a mirarla y repite hasta dar la vuelta ----
+const MIRA = 32, metro = cm => (cm / 100).toFixed(1).replace(".", ",") + " m";
+async function contornear() {
+  soltarTodo(); forma = "contorno";
+  const m0 = problema(); if (real() && m0) return aviso("No se mueve: " + min(m0) + ".");
+  prepararMapa();
+  const yo = corrida, sigue = () => corrida === yo, k = cuarto, nombre = () => nombreAhora(), suMapa = mapa, viejo = contornos[k], toca = m => m === donde(1) || m === CHOCO;
+  let pts = [], dir = th, largo = 0, total = 0, inicio = null, previa = null, motivo = null, listo = false, islas = 0, rectos = 0, faltas = 0, quietos = 0, mirar = false, pantalla = null;
+  const empezarVuelta = () => { pts = []; contornos[k] = { p: pts, ok: false }; largo = total = rectos = faltas = quietos = 0; inicio = previa = null; mirar = false };
+  const irA = a => { const g = vuelta(a - th); return Math.abs(g) > MIN_GIRO ? insistir(0, -g, sigue) : Promise.resolve(null) };
+  // Anota la pared que tiene adelante. Si la chocó, se aleja un poco. Devuelve un motivo para parar, o null
+  const anotar = async m => {
+    const r = RADIO + (m === CHOCO ? 3 : real() ? 10 : ALCANCE), p = [x + Math.cos(th * RAD) * r, y + Math.sin(th * RAD) * r]; pts.push(p); agrandar(p);
+    if (previa) largo += Math.hypot(x - previa[0], y - previa[1]); previa = [x, y]; if (!inicio) inicio = [x, y];
+    if (m !== CHOCO && quietos < 2) return null;
+    if (m === CHOCO) sentir([255, 0, 0], 1500); quietos = 0;
+    const e = await insistir(m === CHOCO ? -8 : -3, 0, sigue); return e === donde(-1) ? null : e;
+  };
+  const buscar = async () => { for (let i = 0; i < 16; i++) { const m = await insistir(50, 0, sigue); if (m || !sigue()) return m } return "No encontré ninguna pared" };
+  const otraPared = async a => { // empieza de nuevo con otra pared; false si lo frenaron
+    empezarVuelta(); motivo = await irA(a); if (!sigue()) return false; if (motivo) return true;
+    const m = await buscar(); if (!sigue()) return false; if (!toca(m)) { motivo = m; return true }
+    dir = th; motivo = await anotar(m); return sigue();
+  };
+  empezarVuelta(); explorando = contorneando = true; pintar(); aviso("Buscando una pared.");
+  try { navigator.wakeLock?.request("screen").then(w => { if (explorando && sigue()) pantalla = w; else w.release() }, () => {}) } catch {}
+  try {
+    let m = await buscar(); if (!sigue()) return;
+    if (toca(m)) { dir = th; motivo = await anotar(m); if (!sigue()) return } else motivo = m;
+    for (let pasos = 0; !motivo && !listo; pasos++) {
+      if (!await esperarNombre(sigue)) return;
+      aviso("Contorno de " + nombre() + ": " + metro(largo) + " de pared. Para terminar antes, tocá FRENAR.");
+      if (pasos > 900) { motivo = "No pude cerrar la vuelta"; break }
+      motivo = await irA(mirar ? dir : dir + 90); if (!sigue()) return; if (motivo) break;
+      const de = [x, y]; m = await insistir(mirar ? MIRA : rectos >= 3 ? 20 : 10, 0, sigue); if (!sigue()) return;
+      if (m && !toca(m)) { motivo = m; break }
+      if (!mirar) {
+        if (!m) { mirar = true; continue }
+        dir = vuelta(dir + 90); total += 90; rectos = 0; // esquina: la pared nueva está adelante
+      } else if (!m) { // se terminó la pared: la busca a la izquierda
+        dir = vuelta(dir - 90); total -= 90; rectos = 0; previa = previa && [x, y]; if (++faltas > 4) { if (++islas > 6) { motivo = "Perdí la pared"; break } aviso("Perdí la pared. Busco otra."); if (!await otraPared(dir)) return } continue;
+      } else {
+        quietos = Math.hypot(x - de[0], y - de[1]) < 1 ? quietos + 1 : 0;
+        if (previa && !faltas) { // acomoda la dirección de la pared con los dos últimos toques
+          const l = Math.hypot(x - previa[0], y - previa[1]), d = vuelta(Math.atan2(y - previa[1], x - previa[0]) / RAD - dir - 90); if (l > 6 && Math.abs(d) < 50) { dir = vuelta(dir + d * .6); total += d * .6 }
+        }
+        rectos++; mirar = false;
+      }
+      faltas = 0; motivo = await anotar(m); if (!sigue()) return;
+      if (!motivo && largo > 60 && Math.abs(total) > 270 && Math.hypot(x - inicio[0], y - inicio[1]) < Math.min(60, 22 + largo * .015)) {
+        if (total > 0) { listo = true; break }
+        // giró al revés: le dio la vuelta a un mueble. Lo anota y busca otra pared
+        if (++islas > 6) { motivo = "Encontré solo muebles"; break }
+        puntos.push(...pts.map(p => [...p, k])); aviso("Le di la vuelta a un mueble. Busco la pared."); if (!await otraPared(dir + 180)) return;
+      }
+    }
+    if (listo) { contornos[k].ok = true; sentir([0, 255, 0], 4000) }
+    const n = nombre(); explorando = contorneando = false; tapado = false; corrida++;
+    if (listo) { cuarto = null; nuevo = generico() } // lo próximo es otro cuarto
+    pintar(); aviso(listo ? "Contorno de " + n + " completo: " + metro(vueltaDe(pts)[0]) + ". Para otro cuarto, llevá a Dash y ponele nombre." : "Se detuvo: " + min(motivo) + ". Quedó marcado hasta donde llegó.");
+  } finally {
+    pantalla?.release().catch(() => {});
+    if (mapa === suMapa && contornos[k] && !contornos[k].ok && viejo?.ok) contornos[k] = viejo; // no pisa uno completo con uno a medias
+  }
+}
+$("formas").onclick = e => { const b = e.target.closest("button"); if (!b) return; forma = b.dataset.f; guarda("tres.forma", forma); pintar() };
+async function explorar() {
+  soltarTodo(); forma = "todo";
+  const m0 = problema(); if (real() && m0) return aviso("No se mueve: " + min(m0) + ".");
+  prepararMapa();
   const yo = corrida, sigue = () => corrida === yo, abierto = real() && !radioLibre(), fin = abierto ? Infinity : Date.now() + 120000, PASO = abierto ? 50 : 30; let seguidos = 0, motivo = null, pantalla = null, choques = 0;
   explorando = true; pintar();
   try { navigator.wakeLock?.request("screen").then(w => { if (explorando && sigue()) pantalla = w; else w.release() }, () => {}) } catch {}
@@ -793,7 +866,7 @@ async function explorar() {
   const girar = async g => { const m = await hacer(0, vuelta(-g)); return m };
   try {
     while (Date.now() < fin) {
-      if (escribiendo()) { aviso("Dash espera a que termines de escribir."); while (escribiendo() && sigue()) await dormir(100); if (!sigue()) return }
+      if (!await esperarNombre(sigue)) return;
       aviso("Explorando " + nombreAhora() + ". " + (abierto ? "Recorrió " + metros() + " m y marcó " + puntos.length + ". Para terminar, tocá FRENAR." : "Quedan " + segs((fin - Date.now()) / 1000) + "."));
       const largo = Math.min(PASO, hastaBorde(1)), m = largo < 5 ? BORDE : await hacer(largo, 0); if (!sigue()) return;
       let giro = 0;
@@ -866,10 +939,12 @@ let exploraba = false;
 setInterval(() => { const antes = exploraba; exploraba = paseando(); if (antes && !exploraba) { guardarMapas(); mostrarCuartos() } if (!exploraba) return; const u = rastro[rastro.length - 1]; if (!u || Math.hypot(x - u[0], y - u[1]) > 4) { const k = volviendo ? -1 : dueno([x, y]); if (k !== null) { rastro.push([x, y, k]); agrandar([x, y]) } } }, 150);
 
 // Plano en papel: lo que Dash recorrió con su ancho, y los obstáculos. Une los que están a menos de 25 cm, como si fueran la misma cosa
-setInterval(() => { if (paseando() && rastro.length) trazarPlano($("vivo"), 800, { r: [...rastro, [x, y, volviendo ? -1 : dueno([x, y]) ?? -1]], p: puntos, n: mapa ? mapa.n : [], casa, titulo: "Mapa de Dash", ahora: true }) }, 500);
+setInterval(() => { if (paseando() && rastro.length) trazarPlano($("vivo"), 800, { r: [...rastro, [x, y, volviendo ? -1 : dueno([x, y]) ?? -1]], p: puntos, n: mapa ? mapa.n : [], c: contornos, casa, titulo: "Mapa de Dash", ahora: true }) }, 500);
+const vueltaDe = p => { let l = 0, a = 0; const r = rectas(p, 5); r.forEach((q, i) => { const s = r[(i + 1) % r.length]; l += Math.hypot(s[0] - q[0], s[1] - q[1]); a += q[0] * s[1] - s[0] * q[1] }); return [l, Math.abs(a) / 2] }; // cm de borde y cm cuadrados
 const SUELOS = ["#bfe6ee", "#ffd9a8", "#cdebb5", "#e3cdf7", "#ffc9d6", "#f3e58f"];
-function trazarPlano(c, ancho, { r: rastro, p: puntos, n: nombres, casa, titulo, partes = 1, ahora }) {
-  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const l of [rastro, puntos]) for (const p of l) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]) }
+function trazarPlano(c, ancho, { r: rastro, p: puntos, n: nombres, c: bordes = {}, casa, titulo, partes = 1, ahora }) {
+  const borde = k => bordes[k] && bordes[k].p.length > 1, todos = Object.values(bordes).filter(b => b.p.length > 1);
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const l of [rastro, puntos, ...todos.map(b => b.p)]) for (const p of l) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]) }
   const tam = Math.max(x1 - x0, y1 - y0), mar = 22 + tam * .04, medioX = (x0 + x1) / 2, an = Math.max(110, x1 - x0 + 2 * mar, (y1 - y0 + 2 * mar) * .6), al = Math.max(an * .6, y1 - y0 + 2 * mar), u = an / 110, pie = (partes > 1 ? 39 : 34) * u;
   x0 = medioX - an / 2; y0 = (y0 + y1) / 2 - al / 2;
   const k = ancho / an, d = c.getContext("2d"); c.width = ancho; c.height = Math.round((al + pie) * k); d.scale(k, k);
@@ -880,11 +955,13 @@ function trazarPlano(c, ancho, { r: rastro, p: puntos, n: nombres, casa, titulo,
   for (let i = Math.ceil(x0 / cuadro) * cuadro; i < x0 + an; i += cuadro) { d.moveTo(i, y0); d.lineTo(i, y0 + al) }
   for (let i = Math.ceil(y0 / cuadro) * cuadro; i < y0 + al; i += cuadro) { d.moveTo(x0, i); d.lineTo(x0 + an, i) }
   d.stroke();
+  const caminito = b => { const p = rectas(b.p, 5); d.beginPath(); p.forEach((q, i) => i ? d.lineTo(q[0], q[1]) : d.moveTo(q[0], q[1])); if (b.ok) d.closePath() };
+  for (const k in bordes) if (borde(k) && bordes[k].ok) { caminito(bordes[k]); d.fillStyle = SUELOS[k % SUELOS.length]; d.fill() }
   const gr = Math.max(3.2, 1.1 * u), sigueDe = i => i && Math.hypot(rastro[i][0] - rastro[i - 1][0], rastro[i][1] - rastro[i - 1][1]) < SALTO;
   const camino = k => { d.beginPath(); rastro.forEach((p, i) => { if (k !== undefined && p[2] !== k) return; d.moveTo(...(sigueDe(i) ? rastro[i - 1] : p).slice(0, 2)); d.lineTo(p[0], p[1]) }); d.stroke() };
-  d.lineWidth = RADIO * 2; for (const k of new Set(rastro.map(p => p[2]))) if (k >= 0) { d.strokeStyle = SUELOS[k % SUELOS.length]; camino(k) }
-  d.strokeStyle = "#0b7d94"; d.lineWidth = .4 * u; d.setLineDash([2 * u, 2 * u]); d.beginPath(); rastro.forEach((p, i) => sigueDe(i) ? d.lineTo(p[0], p[1]) : d.moveTo(p[0], p[1])); d.stroke(); d.setLineDash([]);
-  d.strokeStyle = d.fillStyle = "#3b2a1a"; d.lineWidth = gr * 1.25;
+  d.lineWidth = RADIO * 2; for (const k of new Set(rastro.map(p => p[2]))) if (k >= 0 && !borde(k)) { d.strokeStyle = SUELOS[k % SUELOS.length]; camino(k) }
+  d.strokeStyle = "#0b7d94"; d.lineWidth = .4 * u; d.setLineDash([2 * u, 2 * u]); d.beginPath(); rastro.forEach((p, i) => borde(p[2]) ? 0 : sigueDe(i) && !borde(rastro[i - 1][2]) ? d.lineTo(p[0], p[1]) : d.moveTo(p[0], p[1])); d.stroke(); d.setLineDash([]);
+  d.strokeStyle = d.fillStyle = "#3b2a1a"; d.lineWidth = gr * 1.25; for (const b of todos) { caminito(b); d.stroke() }
   puntos.forEach((p, i) => { d.beginPath(); d.arc(p[0], p[1], gr, 0, 7); d.fill(); for (let j = i + 1; j < puntos.length; j++) { const q = puntos[j]; if (p[2] === q[2] && Math.hypot(p[0] - q[0], p[1] - q[1]) < 25) { d.beginPath(); d.moveTo(p[0], p[1]); d.lineTo(q[0], q[1]); d.stroke() } } });
   const marca = (p, col, t, dy) => { d.fillStyle = col; d.beginPath(); d.arc(...p, 2.2 * u, 0, 7); d.fill(); d.font = `700 ${5 * u}px system-ui`; d.textAlign = "center"; d.lineWidth = 1.4 * u; d.strokeStyle = "#fffdf6"; d.strokeText(t, p[0], p[1] + dy * u); d.fillText(t, p[0], p[1] + dy * u) };
   if (casa && casa[0] > x0 && casa[0] < x0 + an && casa[1] > y0 && casa[1] < y0 + al) marca([casa[0], casa[1]], "#7a48e0", "Casa", -4.5);
@@ -896,11 +973,11 @@ function trazarPlano(c, ancho, { r: rastro, p: puntos, n: nombres, casa, titulo,
   });
   d.restore(); d.translate(0, al); d.scale(u, u);
   d.fillStyle = "#0d2b33"; d.textAlign = "left"; d.font = "700 6px system-ui"; d.fillText(titulo, 5, 9);
-  d.font = "4.4px system-ui"; d.fillText("Aproximado. " + metros(rastro) + " m, " + (puntos.length === 1 ? "1 obstáculo." : puntos.length + " obstáculos."), 5, 16);
+  d.font = "4.4px system-ui"; d.fillText((nombres.every((t, k) => !t || borde(k) || !rastro.some(p => p[2] === k)) && todos.length ? todos.every(b => b.ok) ? "Aprox. " + metro(todos.reduce((a, b) => a + vueltaDe(b.p)[0], 0)) + " de borde y " + (todos.reduce((a, b) => a + vueltaDe(b.p)[1], 0) / 1e4).toFixed(1).replace(".", ",") + " m²." : "Contorno sin terminar." : "Aproximado. " + metros(rastro) + " m, " + (puntos.length === 1 ? "1 obstáculo." : puntos.length + " obstáculos.")), 5, 16);
   const regla = [1000, 500, 200, 100, 50, 20].find(n => n / u <= 26) || 20, lr = regla / u;
   d.strokeStyle = "#0d2b33"; d.lineWidth = .8; d.beginPath(); d.moveTo(105 - lr, 11); d.lineTo(105 - lr, 14); d.lineTo(105, 14); d.lineTo(105, 11); d.stroke(); d.textAlign = "center"; d.fillText(regla < 100 ? regla + " cm" : regla / 100 + " m", 105 - lr / 2, 10);
   d.textAlign = "left"; if (partes > 1) d.fillText("La distancia entre los grupos separados no es real.", 5, 34);
-  [["#bfe6ee", "Por acá pasó"], ["#3b2a1a", "Acá sintió algo"]].forEach(([col, t], i) => { d.fillStyle = col; d.beginPath(); d.arc(8 + i * 42, 25, 3, 0, 7); d.fill(); d.fillStyle = "#0d2b33"; d.fillText(t, 13 + i * 42, 26.5) });
+  [["#bfe6ee", todos.length ? "Piso del cuarto" : "Por acá pasó"], ["#3b2a1a", todos.length ? "Pared o mueble" : "Acá sintió algo"]].forEach(([col, t], i) => { d.fillStyle = col; d.beginPath(); d.arc(8 + i * 42, 25, 3, 0, 7); d.fill(); d.fillStyle = "#0d2b33"; d.fillText(t, 13 + i * 42, 26.5) });
 }
 
 // ---- Sonidos ----
@@ -1038,6 +1115,7 @@ function entender(p) {
   if (/^(frena|frenar|para|stop|alto|basta|quieto|quedate quieto)$/.test(p)) return { n: "Frenar", freno: true };
   if (/\besta es (tu|su|la) casa\b|\b(aca|aqui) esta (tu|su) casa\b|\b(tu|su) casa es (aca|aqui)\b|\bmarca.*casa\b/.test(p)) return { n: "Marcar su casa acá", f: () => { marcarCasa(); return nada() } };
   if (/\bcasa\b/.test(p) && !/\bexplor|\bmapea|\brecorre/.test(p)) return { n: "Volver a casa", final: volver };
+  if (/\bcontorn|\bbordes?\b/.test(p)) return { n: "Contorno del cuarto", final: contornear };
   if (/\bexplor|\bpasea|\bmapea|\brecorre/.test(p)) return { n: "Explorar", final: explorar };
   if (/\bespera|\bsegundos?\b/.test(p)) { const t = topar(v ?? 1, .5, 60); return { n: "Esperar " + segs(t), f: async sigue => { const fin = Date.now() + t * 1000; while (sigue() && Date.now() < fin) await dormir(50); return null } } }
   if (/\bvelocidad\b/.test(p)) { if (v === null) return "decime qué velocidad, de 5 a 20"; const c = topar(Math.round(v / 5) * 5, 5, 20); return { n: "Velocidad " + c + " cm/s", f: () => { velProg = c; pintar(); return nada() } } }
@@ -1091,7 +1169,7 @@ async function obedecer(texto) {
   corriendo = false; corrida++; velProg = null; pintar(); aviso(motivo ? "Se detuvo: " + min(motivo) + "." : "Listo.");
 }
 $("pedir").onsubmit = e => { e.preventDefault(); const t = $("orden").value; if (!t.trim()) return; $("orden").blur(); $("orden").value = ""; obedecer(t) };
-$("ejemplos").innerHTML = ["Avanzá 20 y decí hola", "Girá a la izquierda y avanzá medio metro", "Poné las luces en azul", "Mirá a la derecha, esperá 2 segundos y mirá al frente", "Esta es tu casa", "Explorá", "Volvé a casa"].map(t => `<button type="button">${t}</button>`).join("");
+$("ejemplos").innerHTML = ["Avanzá 20 y decí hola", "Girá a la izquierda y avanzá medio metro", "Poné las luces en azul", "Mirá a la derecha, esperá 2 segundos y mirá al frente", "Esta es tu casa", "Hacé el contorno", "Explorá", "Volvé a casa"].map(t => `<button type="button">${t}</button>`).join("");
 $("ejemplos").onclick = e => { const b = e.target.closest("button"); if (b) $("orden").value = b.textContent };
 
 // ---- Conexión ----
@@ -1187,7 +1265,7 @@ function elegir(i) {
 }
 $("modos").onclick = e => { const b = e.target.closest("button"); if (b) elegir(+b.dataset.m) };
 $("otra").onclick = empezar;
-$("ir").onclick = () => { if (modo === 6) { $("nomcuarto").blur(); return explorar() } if (modo === 2) return correr(); if (ruta.length && !siguiendo) { enderezar(); if (ruta.length) seguirCamino(); else pintar() } };
+$("ir").onclick = () => { if (modo === 6) { $("nomcuarto").blur(); return forma === "todo" ? explorar() : contornear() } if (modo === 2) return correr(); if (ruta.length && !siguiendo) { enderezar(); if (ruta.length) seguirCamino(); else pintar() } };
 $("frenar").onpointerdown = frenar;
 $("frenar").onclick = e => { if (e.detail === 0) frenar() };
 $("via").onclick = otraVia;
