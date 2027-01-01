@@ -59,6 +59,7 @@ canvas{display:block;width:100%;border-radius:14px}
 .regla{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;align-items:center;font-weight:600}.regla input{width:100%;height:44px;margin:0;accent-color:#f08a24}
 #ojito{position:relative;width:190px;height:190px;margin:0 auto}#ojito button{position:absolute;width:42px;height:42px;min-height:0;margin:-21px 0 0 -21px;padding:0;border-radius:50%;font-size:13px}
 #ojito button[aria-pressed=true]{background:#fff;color:#0d2b33;box-shadow:0 0 0 3px #f08a24}
+#plano{display:grid;gap:8px;margin-bottom:12px}#plano img{display:block;width:100%;border-radius:14px;border:1px solid var(--mute);-webkit-touch-callout:default}
 #inclina,#oir{width:100%}#inclina{margin-bottom:10px}
 #sostener{width:100%;min-height:204px;margin-bottom:10px;font-size:20px;background:var(--key);color:#fff;touch-action:none}#sostener.on{background:#f08a24;color:#1d1200}
 #mirar{position:relative;height:172px;border-radius:18px;background:var(--soft);touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-size:14px;color:var(--mute)}
@@ -121,7 +122,7 @@ ol{list-style:none;margin:0;padding:0}
       <h2>Efectos</h2><div class="fila" id="efectos"></div>
       <h2>Ojo</h2><div id="ojito"></div><div class="fila" id="ojofila"><button data-o="todo">Todo</button><button data-o="nada">Nada</button><button data-o="guino">Guiño</button></div>
       <label class="regla">Brillo del ojo<input type="range" id="brillo" min="0" max="255" step="15" value="255"></label><label class="regla">Luz de la cola<input type="range" id="cola" min="0" max="255" step="15" value="0"></label></section>
-    <section data-p="6"><p class="ayuda">Dash pasea solo hasta 2 minutos, a 10 cm/s como mucho. Cuando siente algo, frena, lo marca en naranja, retrocede un poco y busca otro lado. Con el Dash real no sale del círculo rojo. <strong>No ve escalones ni desniveles</strong>, y las cosas muy finas o bajas puede chocarlas: quedate cerca para tocar FRENAR. El mapa es aproximado.</p></section>
+    <section data-p="6"><div id="plano" hidden><h2>Dibujo del mapa</h2><img id="foto" alt="Plano aproximado de lo que recorrió Dash"><p class="ayuda">Para guardarlo, mantené apretado el dibujo o sacá una captura. Explorar otra vez lo reemplaza.</p></div><p class="ayuda">Dash pasea solo hasta 2 minutos, a 10 cm/s como mucho. Cuando siente algo, frena, lo marca en naranja, retrocede un poco y busca otro lado. Con el Dash real no sale del círculo rojo. <strong>No ve escalones ni desniveles</strong>, y las cosas muy finas o bajas puede chocarlas: quedate cerca para tocar FRENAR. El mapa es aproximado.</p></section>
   </div>
 </main>
 <div id="barra"><div class="in"><button id="ir" hidden></button><button id="frenar">FRENAR</button></div></div>
@@ -263,7 +264,7 @@ function vigilar() {
   if (movReal) { const m = problema() || (movReal.cm && algo(movReal.cm) ? donde(movReal.cm) : (siguiendo || explorando) && movReal.cm && saliendo(Math.sign(movReal.cm)) ? BORDE : null); if (m) movReal.fin(m) }
   else if (andando) { const m = problema(); if (m) { soltarTodo(); aviso("Frenó solo: " + min(m) + ".") } else if (sentido && algo(sentido)) chocar(sentido) }
 }
-const VERSION = 13, causa = e => { // Bluefy puede rechazar con un número o un texto, sin .message
+const VERSION = 14, causa = e => { // Bluefy puede rechazar con un número o un texto, sin .message
   if (e === undefined || e === null) return "sin detalle";
   if (typeof e !== "object") return "código " + e;
   const t = [e.name, e.message].filter(Boolean).join(": ");
@@ -411,7 +412,7 @@ async function mandarCabeza() {
 const dondeMira = () => { const t = []; if (cab) t.push(Math.abs(cab) + "° a la " + (cab > 0 ? "izquierda" : "derecha")); if (alza) t.push(Math.abs(alza) + "° hacia " + (alza > 0 ? "arriba" : "abajo")); return t.join(", ") || "Mira al frente" };
 
 function empezar() {
-  soltarTodo(); ruta = []; puntos = []; rastro = []; tapado = llego = false;
+  soltarTodo(); ruta = []; puntos = []; rastro = []; $("plano").hidden = true; tapado = llego = false;
   [x, y, th] = real() ? [AN / 2, 90, -90] : [28, 122, -90]; centro = [x, y];
   aviso(real() ? "En la pantalla, arriba es hacia donde mira tu Dash." : "Llevá a Dash hasta la meta naranja."); prever(); pintar();
 }
@@ -622,7 +623,7 @@ function hastaBorde(sg) { // cm que puede andar sin que el cuerpo salga del cír
 async function explorar() {
   soltarTodo();
   const m0 = problema(); if (real() && m0) return aviso("No se mueve: " + min(m0) + ".");
-  puntos = []; rastro = []; tapado = false; if (real()) { x = AN / 2; y = AL / 2; th = -90 } centro = [x, y];
+  puntos = []; rastro = []; $("plano").hidden = true; tapado = false; if (real()) { x = AN / 2; y = AL / 2; th = -90 } centro = [x, y];
   const yo = corrida, sigue = () => corrida === yo, fin = Date.now() + 120000, azar = (a, b) => a + Math.random() * (b - a); let seguidos = 0, motivo = null;
   explorando = true; pintar();
   while (Date.now() < fin) {
@@ -644,7 +645,34 @@ async function explorar() {
   explorando = false; tapado = false; corrida++; pintar();
   aviso((motivo ? "Se detuvo: " + min(motivo) + ". " : "Terminó de explorar. ") + (puntos.length === 1 ? "Marcó 1 obstáculo." : "Marcó " + puntos.length + " obstáculos."));
 }
-setInterval(() => { if (!explorando) return; const u = rastro[rastro.length - 1]; if (!u || Math.hypot(x - u[0], y - u[1]) > 3) rastro.push([x, y]) }, 150);
+let exploraba = false;
+setInterval(() => { if (exploraba && !explorando) hacerPlano(); exploraba = explorando; if (!explorando) return; const u = rastro[rastro.length - 1]; if (!u || Math.hypot(x - u[0], y - u[1]) > 3) rastro.push([x, y]) }, 150);
+
+// Plano en papel: lo que Dash recorrió con su ancho, y los obstáculos. Une los que están a menos de 25 cm, como si fueran la misma cosa
+function hacerPlano() {
+  if (rastro.length < 2) return;
+  const todo = [...rastro, ...puntos], de = (f, i) => f(...todo.map(p => p[i])), x0 = de(Math.min, 0) - 22, y0 = de(Math.min, 1) - 22, an = Math.max(110, de(Math.max, 0) + 22 - x0), al = Math.max(70, de(Math.max, 1) + 22 - y0), pie = 34;
+  const k = 1100 / an, c = document.createElement("canvas"), d = c.getContext("2d"); c.width = 1100; c.height = Math.round((al + pie) * k); d.scale(k, k);
+  d.fillStyle = "#fffdf6"; d.fillRect(0, 0, an, al + pie);
+  d.save(); d.beginPath(); d.rect(0, 0, an, al); d.clip(); d.translate(-x0, -y0); d.lineCap = d.lineJoin = "round";
+  d.strokeStyle = "#e6e0cf"; d.lineWidth = .3; d.beginPath();
+  for (let i = Math.ceil(x0 / 10) * 10; i < x0 + an; i += 10) { d.moveTo(i, y0); d.lineTo(i, y0 + al) }
+  for (let i = Math.ceil(y0 / 10) * 10; i < y0 + al; i += 10) { d.moveTo(x0, i); d.lineTo(x0 + an, i) }
+  d.stroke();
+  const camino = () => { d.beginPath(); rastro.forEach((p, i) => i ? d.lineTo(...p) : d.moveTo(...p)); d.stroke() };
+  d.strokeStyle = "#bfe6ee"; d.lineWidth = RADIO * 2; camino();
+  d.strokeStyle = "#0b7d94"; d.lineWidth = .7; d.setLineDash([2, 2]); camino(); d.setLineDash([]);
+  d.strokeStyle = d.fillStyle = "#3b2a1a"; d.lineWidth = 4;
+  puntos.forEach((p, i) => { d.beginPath(); d.arc(...p, 3.2, 0, 7); d.fill(); puntos.slice(i + 1).forEach(q => { if (Math.hypot(p[0] - q[0], p[1] - q[1]) < 25) { d.beginPath(); d.moveTo(...p); d.lineTo(...q); d.stroke() } }) });
+  const marca = (p, col, t, dy) => { d.fillStyle = col; d.beginPath(); d.arc(...p, 2.6, 0, 7); d.fill(); d.font = "700 5px system-ui"; d.textAlign = "center"; d.lineWidth = 1.4; d.strokeStyle = "#fffdf6"; d.strokeText(t, p[0], p[1] + dy); d.fillText(t, p[0], p[1] + dy) };
+  marca(rastro[0], "#18803f", "Salida", -4.5); marca(rastro[rastro.length - 1], "#d6361f", "Final", 8);
+  d.restore();
+  d.fillStyle = "#0d2b33"; d.textAlign = "left"; d.font = "700 6px system-ui"; d.fillText("Mapa de Dash", 5, al + 9);
+  d.font = "4.4px system-ui"; d.fillText("Aproximado. " + (puntos.length === 1 ? "1 obstáculo." : puntos.length + " obstáculos."), 5, al + 16);
+  d.strokeStyle = "#0d2b33"; d.lineWidth = .8; d.beginPath(); d.moveTo(an - 25, al + 11); d.lineTo(an - 25, al + 14); d.lineTo(an - 5, al + 14); d.lineTo(an - 5, al + 11); d.stroke(); d.textAlign = "center"; d.fillText("20 cm", an - 15, al + 10);
+  d.textAlign = "left"; [["#bfe6ee", "Por acá pasó"], ["#3b2a1a", "Acá sintió algo"]].forEach(([col, t], i) => { d.fillStyle = col; d.beginPath(); d.arc(8 + i * 42, al + 25, 3, 0, 7); d.fill(); d.fillStyle = "#0d2b33"; d.fillText(t, 13 + i * 42, al + 26.5) });
+  $("foto").src = c.toDataURL("image/png"); $("plano").hidden = false;
+}
 
 // ---- Sonidos ----
 const GRUPOS = Object.keys(SONIDOS); let grupo = topar(lee("tres.son", 0) | 0, 0, 3);
