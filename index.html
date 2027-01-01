@@ -231,7 +231,7 @@ function otraVia() {
 setInterval(() => {
   $("diag").hidden = $("via").hidden = !real(); if (!real()) return;
   $("via").hidden = vias.length < 2;
-  $("diag").textContent = `Versión ${VERSION}, envío ${via + 1} de ${vias.length} (${vias[via]}). Órdenes: ${cuenta.ok} bien, ${cuenta.mal} con falla${cuenta.ultima ? " (" + cuenta.ultima + ")" : ""}. Pedido ${ped.v.toFixed(0)} cm/s y ${ped.w.toFixed(0)}°/s, medido ${med.v.toFixed(0)} y ${med.w.toFixed(0)}, ajuste ${kv.toFixed(2)} y ${kw.toFixed(2)}. Sensores: hace ${Math.min(9999, Date.now() - Math.min(s.tCuerpo, s.tRuedas))} ms, adelante ${s.adelante}, atrás ${s.atras}${s.alzado ? ", levantado" : ""}.`;
+  $("diag").textContent = `Versión ${VERSION}, envío ${via + 1} de ${vias.length} (${vias[via]}). Órdenes: ${cuenta.ok} bien, ${cuenta.mal} con falla${cuenta.ultima ? " (" + cuenta.ultima + ")" : ""}. Pedido ${ped.v.toFixed(0)} cm/s y ${ped.w.toFixed(0)}°/s, medido ${med.v.toFixed(0)} y ${med.w.toFixed(0)}, ajuste ${kv.toFixed(2)} y ${kw.toFixed(2)}. Se tuerce ${Math.round(Math.abs(tuerce[0]) * 100)}° por metro a la ${tuerce[0] < 0 ? "izquierda" : "derecha"}, último avance ${ultDesvio.toFixed(1)}°. Sensores: hace ${Math.min(9999, Date.now() - Math.min(s.tCuerpo, s.tRuedas))} ms, adelante ${s.adelante}, atrás ${s.atras}${s.alzado ? ", levantado" : ""}.`;
 }, 400);
 async function vaciar() {
   if (enviando) return;
@@ -294,7 +294,7 @@ function vigilar() {
   if (movReal) { const m = problema() || (movReal.cm && algo(movReal.cm) ? donde(movReal.cm) : (siguiendo || explorando) && movReal.cm && saliendo(Math.sign(movReal.cm)) ? BORDE : null); if (m) movReal.fin(m) }
   else if (andando) { const m = problema(); if (m) { soltarTodo(); aviso("Frenó solo: " + min(m) + ".") } else if (sentido && algo(sentido)) chocar(sentido) }
 }
-const VERSION = 19, causa = e => { // Bluefy puede rechazar con un número o un texto, sin .message
+const VERSION = 20, causa = e => { // Bluefy puede rechazar con un número o un texto, sin .message
   if (e === undefined || e === null) return "sin detalle";
   if (typeof e !== "object") return "código " + e;
   const t = [e.name, e.message].filter(Boolean).join(": ");
@@ -398,27 +398,45 @@ function pedido() {
   let v = 0, w = 0;
   if (modo === 0) { // la distancia al centro es la velocidad; el costado dobla. Solo va para atrás si la bola está claramente abajo
     const l = Math.hypot(pal.x, pal.y);
-    if (l > .15) { v = (pal.y > .15 && pal.y > Math.abs(pal.x) * .6 ? -1 : 1) * l * VEL(); w = topar(pal.x / l * v / CURVA / RAD, -CURVA_MAX, CURVA_MAX) }
+    if (l > .15) { v = (pal.y > .15 && pal.y > Math.abs(pal.x) * .6 ? -1 : 1) * l * VEL(); const lado = Math.sign(pal.x) * Math.max(0, Math.abs(pal.x / l) - .12) / .88; /* casi derecho cuenta como derecho */ w = topar(lado * v / CURVA / RAD, -CURVA_MAX, CURVA_MAX) }
     w += giraBot * GIRO();
   }
   if (v && algo(v)) { chocar(v); v = 0 } else if (v) tapado = false;
   sentido = Math.sign(v); giroAct = w;
   return [v, w];
 }
+// Con la palanca derecha, guarda el rumbo y lo sostiene
+let rumboFijo = null, tRecto = 0;
+function sostenerRumbo(v, w) {
+  if (!v || w) { rumboFijo = null; tRecto = Date.now(); return 0 }
+  if (rumboFijo === null) { if (Date.now() - tRecto > 300) rumboFijo = th; return 0 } // primero termina de doblar
+  return topar(-2 * vuelta(th - rumboFijo), -20, 20);
+}
 setInterval(() => { // con el Dash real: renueva la marcha
   if (!real() || movReal || corriendo) return;
   const [v, w] = pedido();
   regular(v, w);
-  if (!v && !w) { if (andando) mandarFreno(); return }
+  if (!v && !w) { rumboFijo = null; tRecto = Date.now(); if (andando) mandarFreno(); return }
   const m = problema(); if (m) { soltarTodo(); return aviso("No se mueve: " + min(m) + ".") }
   if (impulsoPend) return;
   andando = impulsoPend = true;
-  enviar(marcha(v * kv, w * kw)).catch(e => { if (real() && andando) aviso("No salió la orden: " + causa(e) + ".") }).finally(() => impulsoPend = false);
+  enviar(marcha(v * kv, w * kw + sostenerRumbo(v, w))).catch(e => { if (real() && andando) aviso("No salió la orden: " + causa(e) + ".") }).finally(() => impulsoPend = false);
 }, CADA);
 setInterval(vigilar, 100);
 
 // ---- Tramos, para los bloques. Devuelve null si salió bien, o el motivo ----
-function tramo(cm, g) { // g positivo = izquierda
+// Ir recto: lo que Dash se tuerce solo, en grados por cm (positivo = a la derecha), aprendido en cada avance con su sensor de giro
+let tuerce = lee("tres.tuerce", null); if (!Array.isArray(tuerce) || tuerce.length !== 2 || !tuerce.every(n => Number.isFinite(n) && Math.abs(n) <= .25)) tuerce = [0, 0]; // [adelante, atrás]
+let ultDesvio = 0;
+async function tramo(cm, g) { // g positivo = izquierda. Hace el tramo y, si quedó torcido, se endereza en el lugar
+  if (!real()) return tramoSolo(cm, g);
+  const yo = corrida, antes = th, m = await tramoSolo(cm, g); if (m) return m;
+  const desvio = () => vuelta(th - antes + g); ultDesvio = desvio();
+  if (Math.abs(cm) >= 10 && Math.abs(ultDesvio) < 30) { const i = cm > 0 ? 0 : 1; tuerce[i] = topar(tuerce[i] + .7 * ultDesvio / Math.abs(cm), -.25, .25); guarda("tres.tuerce", tuerce) }
+  for (let i = 0; i < 2 && Math.abs(desvio()) > 2.5 && Math.abs(desvio()) < 30; i++) { if (corrida !== yo || !real()) return "Frenado"; const e = await tramoSolo(0, desvio()); if (e) return e }
+  return null;
+}
+function tramoSolo(cm, g) {
   if (!real()) return new Promise(ok => tramoSim = { cm, g, dur: duracion(cm, g), t: 0, hecho: 0, ok });
   const m = problema() || (cm && algo(cm) ? donde(cm) : null);
   if (m) return Promise.resolve(m);
@@ -426,7 +444,8 @@ function tramo(cm, g) { // g positivo = izquierda
     const seg = duracion(cm, g);
     const yo = movReal = { cm, g, seg, fin: mot => { if (movReal !== yo) return; movReal = null; clearTimeout(yo.r); mandarFreno().then(() => ok(mot)) } };
     yo.r = setTimeout(() => yo.fin(null), (seg + ASIENTA) * 1000);
-    enviar(pose(cm, 0, g, seg, cm > 0 ? 0 : cm < 0 ? 1 : 2, true)).catch(e => yo.fin("No salió la orden: " + causa(e)));
+    const c = cm ? tuerce[cm > 0 ? 0 : 1] * Math.abs(cm) : 0; // curva contraria a la que hace solo
+    enviar(pose(cm, cm * Math.sin(c / 2 * RAD), g + c, seg, cm > 0 ? 0 : cm < 0 ? 1 : 2, true)).catch(e => yo.fin("No salió la orden: " + causa(e)));
   });
 }
 function soltarTodo() {
