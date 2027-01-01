@@ -297,7 +297,7 @@ function vigilar() {
   if (movReal) { const m = problema() || (movReal.cm && algo(movReal.cm) ? donde(movReal.cm) : (siguiendo || explorando) && movReal.cm && saliendo(Math.sign(movReal.cm)) ? BORDE : null); if (m) movReal.fin(m) }
   else if (andando) { const m = problema(); if (m) { soltarTodo(); aviso("Frenó solo: " + min(m) + ".") } else if (sentido && algo(sentido)) chocar(sentido) }
 }
-const VERSION = 25, causa = e => { // Bluefy puede rechazar con un número o un texto, sin .message
+const VERSION = 26, causa = e => { // Bluefy puede rechazar con un número o un texto, sin .message
   if (e === undefined || e === null) return "sin detalle";
   if (typeof e !== "object") return "código " + e;
   const t = [e.name, e.message].filter(Boolean).join(": ");
@@ -1053,15 +1053,36 @@ async function explorar() {
     aviso((motivo ? "Se detuvo: " + min(motivo) + ". " : "Terminó de explorar. ") + "Recorrió " + metros() + " m y marcó " + (puntos.length === 1 ? "1 obstáculo." : puntos.length + " obstáculos.") + (choques ? " Chocó " + choques + (choques === 1 ? " vez." : " veces.") : ""));
   } finally { pantalla?.release().catch(() => {}) }
 }
-// ---- Volver a casa: solo por lugares donde ya pasó ----
-function caminoACasa(evitar) { // el camino con menos pasos entre las huellas; null si no hay
-  const n = [casa, ...huella].filter((p, i) => !i || !evitar.some(q => Math.hypot(p[0] - q[0], p[1] - q[1]) < 15)), de = new Array(n.length).fill(-2), cola = [];
-  const cerca = (p, q, r) => Math.hypot(p[0] - q[0], p[1] - q[1]) < r;
-  for (const r of [17, 30]) { n.forEach((p, i) => { if (cerca(p, [x, y], r)) { de[i] = -1; cola.push(i) } }); if (cola.length) break }
-  for (let c = 0; c < cola.length && de[0] === -2; c++) for (let i = 0; i < n.length; i++) if (de[i] === -2 && cerca(n[i], n[cola[c]], 17)) { de[i] = cola[c]; cola.push(i) }
-  if (de[0] === -2) return null;
-  const r = []; for (let i = 0; i >= 0; i = de[i]) r.push([n[i][0], n[i][1]]);
-  return rectas([[x, y], ...r.reverse()], 4).slice(1);
+// ---- Volver a casa: el camino más corto según el mapa. Por donde ya pasó cuesta 1, lo que no conoce 1,6, y acercarse a paredes, muebles u obstáculos cuesta tanto que solo lo hace si no hay otra ----
+function caminoACasa(evitar) {
+  const muros = Object.values(contornos).filter(c => c.p.length > 1), todo = [[x, y], casa, ...huella, ...puntos, ...muros.flatMap(c => c.p)];
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const p of todo) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]) }
+  x0 -= 40; y0 -= 40; const C = Math.max(5, (x1 - x0 + 40) / 300, (y1 - y0 + 40) / 300), W = Math.ceil((x1 - x0 + 40) / C), H = Math.ceil((y1 - y0 + 40) / C), costo = new Float32Array(W * H).fill(1.6);
+  const celda = p => topar(Math.floor((p[1] - y0) / C), 0, H - 1) * W + topar(Math.floor((p[0] - x0) / C), 0, W - 1), centroDe = c => [x0 + (c % W + .5) * C, y0 + (Math.floor(c / W) + .5) * C];
+  const pintarDisco = (p, r, v, baja) => { const n = Math.ceil(r / C), a = Math.floor((p[0] - x0) / C), b = Math.floor((p[1] - y0) / C); for (let j = b - n; j <= b + n; j++) for (let i = a - n; i <= a + n; i++) if (i >= 0 && j >= 0 && i < W && j < H && Math.hypot(x0 + (i + .5) * C - p[0], y0 + (j + .5) * C - p[1]) <= r) { const c = j * W + i; costo[c] = baja ? Math.min(costo[c], v) : Math.max(costo[c], v) } };
+  for (const p of huella) pintarDisco(p, 7, 1, true);
+  for (const c of muros) {
+    c.p.forEach((a, i) => { const b = c.p[i + 1] || (c.ok ? c.p[0] : a), n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / C)); for (let k = 0; k <= n; k++) pintarDisco([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n], 12, 60) });
+    if (c.ok && c.en >= 0) for (let q = 0; q < W * H; q++) if (costo[q] < 60 && adentroDe(centroDe(q), c.p)) costo[q] = 60;
+  }
+  for (const p of puntos) pintarDisco(p, 14, 40);
+  for (const p of evitar) pintarDisco(p, 15, 400);
+  // Dijkstra en 8 direcciones, con montículo
+  const ini = celda([x, y]), meta = celda(casa), d = new Float64Array(W * H).fill(Infinity), de = new Int32Array(W * H).fill(-1), m = [[0, ini]]; d[ini] = 0;
+  const poner = e => { let i = m.push(e) - 1; while (i) { const p = i - 1 >> 1; if (m[p][0] <= m[i][0]) break; [m[p], m[i]] = [m[i], m[p]]; i = p } };
+  const sacar = () => { const e = m[0], u = m.pop(); if (m.length) { m[0] = u; for (let i = 0; ;) { let k = 2 * i + 1; if (k >= m.length) break; if (k + 1 < m.length && m[k + 1][0] < m[k][0]) k++; if (m[i][0] <= m[k][0]) break; [m[i], m[k]] = [m[k], m[i]]; i = k } } return e };
+  while (m.length) {
+    const [l, c] = sacar(); if (c === meta) break; if (l > d[c]) continue;
+    const a = c % W, b = Math.floor(c / W);
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { if (!i && !j || a + i < 0 || b + j < 0 || a + i >= W || b + j >= H) continue; const n = c + j * W + i, t = l + costo[n] * (i && j ? 1.414 : 1); if (t < d[n]) { d[n] = t; de[n] = c; poner([t, n]) } }
+  }
+  if (de[meta] < 0 && meta !== ini) return null;
+  const r = []; for (let c = meta; c >= 0; c = de[c]) r.unshift(c);
+  // Endereza: une en línea recta mientras no salga más caro que el camino por celdas
+  const recta = (p, q) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.max(1, Math.ceil(l / C * 2)); let t = 0; for (let k = 1; k <= n; k++) t += costo[celda([p[0] + (q[0] - p[0]) * k / n, p[1] + (q[1] - p[1]) * k / n])] * l / C / n; return t };
+  const camino = []; let p = [x, y], i = 0;
+  while (i < r.length - 1) { let k = r.length - 1; while (k > i + 1 && recta(p, k === r.length - 1 ? casa : centroDe(r[k])) > (d[r[k]] - d[r[i]]) * 1.05 + 1) k--; i = k; p = i === r.length - 1 ? [casa[0], casa[1]] : centroDe(r[i]); camino.push(p) }
+  return camino.length ? camino : [[casa[0], casa[1]]];
 }
 const aCasa = () => Math.hypot(casa[0] - x, casa[1] - y);
 async function volver() {
@@ -1089,7 +1110,7 @@ async function volver() {
     if (aCasa() < 25) break; // lo que siente es la pared de su casa
     sentir(malo === CHOCO ? [255, 0, 0] : [255, 90, 0], 1500);
     const q = [x + Math.cos(th * RAD) * 16, y + Math.sin(th * RAD) * 16]; evitar.push(q); puntos.push([...q, -1]);
-    if (++veces > 5) { motivo = "Hay algo en el camino a su casa"; break }
+    if (++veces > 12) { motivo = "Hay algo en el camino a su casa"; break }
     const at = await insistir(-10, 0, sigue); if (!sigue()) return;
     if (at && at !== donde(-1)) { motivo = at; break }
   }
