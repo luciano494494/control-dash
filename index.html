@@ -137,7 +137,7 @@ ol{list-style:none;margin:0;padding:0}
     <section data-p="7" style="display:grid;gap:10px"><form id="pedir"><input id="orden" type="text" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="Avanzá 20 y decí hola" aria-label="Orden para Dash"><button id="mandar">Mandar</button></form>
       <ol id="hechas" aria-live="polite"></ol>
       <p class="ayuda">Escribile, o tocá el micrófono del teclado y dictale. Podés juntar varias con «y» o con comas. Entiende, por ejemplo:</p><div id="ejemplos"></div></section>
-    <section data-p="6" style="display:grid;gap:10px"><p class="ayuda"><strong>Solo el contorno:</strong> cerrá la puerta, ponele nombre al cuarto y tocá Explorar. Dash va derecho hasta una pared, avanza unos cm al costado, vuelve a mirar si la pared sigue ahí, y repite hasta dar toda la vuelta. Si la puerta queda abierta, sigue la pared y sale.</p><p class="ayuda"><strong>Recorrer todo:</strong> pasea por el medio. Cuando pase a otro cuarto, tocá «Siguiente cuarto» y el mapa continúa.</p><p class="ayuda">Entre un cuarto y otro llevalo con la Palanca. Si lo levantás, pierde su lugar y el cuarto que sigue se dibuja aparte.</p><p class="ayuda" id="dondecasa"></p><p class="ayuda">Dash pasea solo, a 10 cm/s como mucho, y busca lugares donde todavía no pasó. Cuando siente algo, frena, lo marca en el mapa y prueba por otro lado. Al recorrer todo sin límite, sigue hasta que toques FRENAR; con círculo, para a los 2 minutos.</p><p class="ayuda"><strong>No ve escalones ni desniveles</strong>, y puede chocar cosas finas, bajas, negras o brillantes, como una bolsa de basura. Si choca, retrocede y busca otro lado. Caminá cerca de Dash con el celular y la pantalla prendida: si se aleja mucho se corta el Bluetooth. El mapa es aproximado y se tuerce un poco más cuanto más recorre.</p></section>
+    <section data-p="6" style="display:grid;gap:10px"><p class="ayuda"><strong>Solo el contorno:</strong> cerrá la puerta, ponele nombre al cuarto y tocá Explorar. Dash va derecho hasta una pared, avanza unos cm al costado, vuelve a mirar si la pared sigue ahí, y repite hasta dar toda la vuelta. Al terminar vuelve a su casa. Si la puerta queda abierta, sigue la pared y sale.</p><p class="ayuda"><strong>Recorrer todo:</strong> pasea por el medio. Cuando pase a otro cuarto, tocá «Siguiente cuarto» y el mapa continúa.</p><p class="ayuda">Entre un cuarto y otro llevalo con la Palanca. Si lo levantás, pierde su lugar y el cuarto que sigue se dibuja aparte.</p><p class="ayuda" id="dondecasa"></p><p class="ayuda">Dash pasea solo, a 10 cm/s como mucho, y busca lugares donde todavía no pasó. Cuando siente algo, frena, lo marca en el mapa y prueba por otro lado. Al recorrer todo sin límite, sigue hasta que toques FRENAR; con círculo, para a los 2 minutos.</p><p class="ayuda"><strong>No ve escalones ni desniveles</strong>, y puede chocar cosas finas, bajas, negras o brillantes, como una bolsa de basura. Si choca, retrocede y busca otro lado. Caminá cerca de Dash con el celular y la pantalla prendida: si se aleja mucho se corta el Bluetooth. El mapa es aproximado y se tuerce un poco más cuanto más recorre.</p></section>
   </div>
 </main>
 <div id="barra"><div class="in"><button id="ir" hidden></button><button id="frenar">FRENAR</button></div></div>
@@ -294,7 +294,7 @@ function vigilar() {
   if (movReal) { const m = problema() || (movReal.cm && algo(movReal.cm) ? donde(movReal.cm) : (siguiendo || explorando) && movReal.cm && saliendo(Math.sign(movReal.cm)) ? BORDE : null); if (m) movReal.fin(m) }
   else if (andando) { const m = problema(); if (m) { soltarTodo(); aviso("Frenó solo: " + min(m) + ".") } else if (sentido && algo(sentido)) chocar(sentido) }
 }
-const VERSION = 21, causa = e => { // Bluefy puede rechazar con un número o un texto, sin .message
+const VERSION = 22, causa = e => { // Bluefy puede rechazar con un número o un texto, sin .message
   if (e === undefined || e === null) return "sin detalle";
   if (typeof e !== "object") return "código " + e;
   const t = [e.name, e.message].filter(Boolean).join(": ");
@@ -796,18 +796,48 @@ async function contornear() {
   const m0 = problema(); if (real() && m0) return aviso("No se mueve: " + min(m0) + ".");
   prepararMapa();
   const yo = corrida, sigue = () => corrida === yo, k = cuarto, nombre = () => nombreAhora(), suMapa = mapa, viejo = contornos[k], toca = m => m === donde(1) || m === CHOCO;
-  let pts = [], dir = th, largo = 0, total = 0, inicio = null, previa = null, motivo = null, listo = false, islas = 0, rectos = 0, faltas = 0, quietos = 0, mirar = false, pantalla = null;
-  const empezarVuelta = () => { pts = []; contornos[k] = { p: pts, ok: false }; largo = total = rectos = faltas = quietos = 0; inicio = previa = null; mirar = false };
+  let pts = [], dir = th, largo = 0, total = 0, inicio = null, previa = null, motivo = null, listo = false, islas = 0, rectos = 0, faltas = 0, quietos = 0, mirar = false, pantalla = null, base = null, esquina = null, firme = false, corrido = 0, ajuste = 0, roces = 0, esquinas = [], huellas = 0; // base: [dirección de la primera pared, giro acumulado al conocerla]
+  const empezarVuelta = () => { pts = []; contornos[k] = { p: pts, ok: false }; largo = total = rectos = faltas = quietos = 0; inicio = previa = base = esquina = null; firme = mirar = false; corrido = ajuste = roces = 0; esquinas = [] };
   const irA = a => { const g = vuelta(a - th); return Math.abs(g) > MIN_GIRO ? insistir(0, -g, sigue) : Promise.resolve(null) };
   // Anota la pared que tiene adelante. Si la chocó, se aleja un poco. Devuelve un motivo para parar, o null
   const anotar = async m => {
     const r = RADIO + (m === CHOCO ? 3 : real() ? 10 : ALCANCE), p = [x + Math.cos(th * RAD) * r, y + Math.sin(th * RAD) * r]; pts.push(p); agrandar(p);
-    if (previa) largo += Math.hypot(x - previa[0], y - previa[1]); previa = [x, y]; if (!inicio) inicio = [x, y];
+    if (previa) largo += Math.hypot(x - previa[0], y - previa[1]); previa = [x, y]; if (!inicio) { inicio = [x, y]; huellas = huella.length + 1; huella.push([x, y]) }
     if (m !== CHOCO && quietos < 2) return null;
     if (m === CHOCO) sentir([255, 0, 0], 1500); quietos = 0;
     const e = await insistir(m === CHOCO ? -8 : -3, 0, sigue); return e === donde(-1) ? null : e;
   };
   const buscar = async () => { for (let i = 0; i < 16; i++) { const m = await insistir(50, 0, sigue); if (m || !sigue()) return m } return "No encontré ninguna pared" };
+  // Lo que corrigió el rumbo en una misma pared: si fue mucho era una esquina abierta; si fue poco, es error acumulado del giro
+  const esquinaAbierta = () => Math.abs(ajuste) > 42, girado = () => total + (esquinaAbierta() ? ajuste : 0) - (base ? base[1] : 0);
+  const cerrarPared = () => { if (esquinaAbierta()) total += ajuste; else if (firme) corrido += ajuste; ajuste = 0 };
+  // ¿Ya dio la vuelta? Las ruedas y el giro acumulan error, así que no alcanza con comparar la posición: si giró una vuelta entera está otra vez en la primera pared, y termina al pasar por donde empezó
+  const cerro = () => {
+    if (!inicio || largo < 60) return false;
+    const giro = Math.abs(girado()), a = (dir + 90) * RAD, ex = x - inicio[0], ey = y - inicio[1], lejos = Math.hypot(ex, ey), pasado = ex * Math.cos(a) + ey * Math.sin(a), aparte = Math.abs(ey * Math.cos(a) - ex * Math.sin(a));
+    if (giro > 310 && giro < 420 && pasado > -6 && aparte < Math.max(60, largo * .12)) return true;
+    return giro > 510; // por las dudas: seguro que ya la completó
+  };
+  // Al doblar: si ya dio la vuelta y es la misma esquina que dobló primero, terminó, aunque la posición no coincida
+  const mismaEsquina = signo => {
+    const giro = girado(), e = [x, y, dir, signo, pts.length]; esquinas.push(e); esquina ||= e; const n = esquinas.length, d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    if (n < 3 || largo < 60) return false;
+    if (giro > 310 && giro < 420 && signo === esquina[3] && d(e, esquina) < Math.max(80, largo * .15)) return true;
+    // Con la posición muy corrida, compara la forma: las dos últimas esquinas y la pared entre ellas son iguales a las dos primeras
+    const [e0, e1] = esquinas, ant = esquinas[n - 2], l0 = d(e0, e1), l1 = d(ant, e);
+    if (n > 3 && total > 0 && signo === e1[3] && ant[3] === e0[3] && Math.abs(giro - e0[3] * 90 - 360) < 50 && Math.abs(l1 - l0) < Math.max(20, l0 * .15) && d(ant, e0) < Math.max(150, largo * .4)) { esquina = e1; pts.length = ant[4]; return true }
+    return false;
+  };
+  // Reparte el error entre todos los puntos para que el dibujo cierre, y corrige dónde está Dash
+  const ajustar = enEsquina => {
+    let fx, fy;
+    if (enEsquina) { fx = esquina[0] - x; fy = esquina[1] - y }
+    else { fx = inicio[0] - x; fy = inicio[1] - y; const a = (dir + 90) * RAD, l = topar(-(fx * Math.cos(a) + fy * Math.sin(a)), 0, 40); fx += Math.cos(a) * l; fy += Math.sin(a) * l } // lo que se pasó del inicio es avance de verdad
+    pts.forEach((p, i) => { const k = i / Math.max(1, pts.length - 1); p[0] += fx * k; p[1] += fy * k });
+    x += fx; y += fy; cerrarPared(); if (Math.abs(corrido) > 25 && Math.abs(corrido) < 120) /* menos que eso es ruido */ th = vuelta(th - corrido);
+    if (enEsquina) { const q = esquinas[0], a = (q[2] + 90) * RAD; while (pts.length > 4 && Math.hypot(pts.at(-1)[0] - q[0], pts.at(-1)[1] - q[1]) < 200 && (pts.at(-1)[0] - pts[0][0]) * Math.cos(a) + (pts.at(-1)[1] - pts[0][1]) * Math.sin(a) > 0) pts.pop() } // la primera pared ya estaba dibujada
+    huella = huella.slice(0, huellas); ultHuella = [x, y]; for (let i = 1; i <= 8; i++) huella.push([inicio[0] + (x - inicio[0]) * i / 8, inicio[1] + (y - inicio[1]) * i / 8]); // de ahí sabe volver por donde vino
+  };
   const otraPared = async a => { // empieza de nuevo con otra pared; false si lo frenaron
     empezarVuelta(); motivo = await irA(a); if (!sigue()) return false; if (motivo) return true;
     const m = await buscar(); if (!sigue()) return false; if (!toca(m)) { motivo = m; return true }
@@ -824,31 +854,40 @@ async function contornear() {
       if (pasos > 900) { motivo = "No pude cerrar la vuelta"; break }
       motivo = await irA(mirar ? dir : dir + 90); if (!sigue()) return; if (motivo) break;
       const de = [x, y]; m = await insistir(mirar ? MIRA : rectos >= 3 ? 20 : 10, 0, sigue); if (!sigue()) return;
+      for (let i = 0; i < 3 && mirar && !m; i++) { const resta = MIRA - Math.hypot(x - de[0], y - de[1]); if (resta < 3) break; m = await insistir(resta, 0, sigue); if (!sigue()) return } // si avanzó menos de lo pedido, completa antes de decir que no hay pared
       if (m && !toca(m)) { motivo = m; break }
       if (!mirar) {
         if (!m) { mirar = true; continue }
-        dir = vuelta(dir + 90); total += 90; rectos = 0; // esquina: la pared nueva está adelante
+        if (m !== CHOCO && roces < 3) { // ¿esquina, o venía torcido y roza la misma pared? Gira un poco más: si deja de sentirla, era un roce
+          motivo = await irA(dir + 125); if (!sigue()) return; if (motivo) break;
+          if (!algo(1)) { roces++; dir = vuelta(dir + 8); ajuste += 8; continue }
+        }
+        roces = 0; cerrarPared(); base ||= [dir, total]; if (mismaEsquina(1)) { ajustar(true); listo = true; break } dir = vuelta(dir + 90); total += 90; rectos = 0; // esquina: la pared nueva está adelante
       } else if (!m) { // se terminó la pared: la busca a la izquierda
-        dir = vuelta(dir - 90); total -= 90; rectos = 0; previa = previa && [x, y]; if (++faltas > 4) { if (++islas > 6) { motivo = "Perdí la pared"; break } aviso("Perdí la pared. Busco otra."); if (!await otraPared(dir)) return } continue;
+        cerrarPared(); base ||= [dir, total]; if (!faltas && mismaEsquina(-1)) { ajustar(true); listo = true; break } dir = vuelta(dir - 90); total -= 90; rectos = 0; previa = previa && [x, y]; if (++faltas > 4) { if (++islas > 6) { motivo = "Perdí la pared"; break } aviso("Perdí la pared. Busco otra."); faltas = 0;
+          if (largo < 100) { if (!await otraPared(dir)) return } else { m = await buscar(); if (!sigue()) return; if (!toca(m)) { motivo = m; break } total += vuelta(th - dir); dir = th; previa = null; mirar = false; motivo = await anotar(m); if (!sigue()) return } } continue;
       } else {
         quietos = Math.hypot(x - de[0], y - de[1]) < 1 ? quietos + 1 : 0;
         if (previa && !faltas) { // acomoda la dirección de la pared con los dos últimos toques
-          const l = Math.hypot(x - previa[0], y - previa[1]), d = vuelta(Math.atan2(y - previa[1], x - previa[0]) / RAD - dir - 90); if (l > 6 && Math.abs(d) < 50) { dir = vuelta(dir + d * .6); total += d * .6 }
+          const l = Math.hypot(x - previa[0], y - previa[1]), d = vuelta(Math.atan2(y - previa[1], x - previa[0]) / RAD - dir - 90); if (l > 6 && Math.abs(d) < 50) { const c = d * (l > 15 ? .6 : .35); dir = vuelta(dir + c); ajuste += c }
         }
-        rectos++; mirar = false;
+        rectos++; mirar = false; if (rectos === 3) { if (!firme) { cerrarPared(); firme = true } base ||= [dir, total] }
       }
       faltas = 0; motivo = await anotar(m); if (!sigue()) return;
-      if (!motivo && largo > 60 && Math.abs(total) > 270 && Math.hypot(x - inicio[0], y - inicio[1]) < Math.min(60, 22 + largo * .015)) {
-        if (total > 0) { listo = true; break }
+      if (!motivo && cerro()) {
+        if (total > 0) { ajustar(); listo = true; break }
         // giró al revés: le dio la vuelta a un mueble. Lo anota y busca otra pared
         if (++islas > 6) { motivo = "Encontré solo muebles"; break }
         puntos.push(...pts.map(p => [...p, k])); aviso("Le di la vuelta a un mueble. Busco la pared."); if (!await otraPared(dir + 180)) return;
       }
     }
     if (listo) { contornos[k].ok = true; sentir([0, 255, 0], 4000) }
-    const n = nombre(); explorando = contorneando = false; tapado = false; corrida++;
+    const n = nombre(), fin = "Contorno de " + n + " completo: " + metro(vueltaDe(pts)[0]) + ". "; explorando = contorneando = false; tapado = false; corrida++;
     if (listo) { cuarto = null; nuevo = generico() } // lo próximo es otro cuarto
-    pintar(); aviso(listo ? "Contorno de " + n + " completo: " + metro(vueltaDe(pts)[0]) + ". Para otro cuarto, llevá a Dash y ponele nombre." : "Se detuvo: " + min(motivo) + ". Quedó marcado hasta donde llegó.");
+    pintar();
+    if (!listo) return aviso("Se detuvo: " + min(motivo) + ". Quedó marcado hasta donde llegó.");
+    guardarMapas(); aviso(fin + "Vuelve al lugar de inicio."); await dormir(300); if (paseando() || corriendo) return;
+    const falla = await volver(); if (falla === undefined) return; /* lo frenaron */ aviso(fin + (falla ? "No pudo volver al inicio: " + min(falla) + ". " : "Volvió al lugar de inicio, según sus ruedas. ") + "Para otro cuarto, llevá a Dash y ponele nombre.");
   } finally {
     pantalla?.release().catch(() => {});
     if (mapa === suMapa && contornos[k] && !contornos[k].ok && viejo?.ok) contornos[k] = viejo; // no pisa uno completo con uno a medias
@@ -930,7 +969,7 @@ async function volver() {
   }
   if (!motivo) { const g = vuelta(casa[2] - th); if (Math.abs(g) > MIN_GIRO) { await insistir(0, -g, sigue); if (!sigue()) return } sentir([0, 255, 0], 4000) }
   volviendo = false; tapado = false; corrida++; pintar();
-  aviso(motivo ? "No llegó a su casa: " + min(motivo) + "." : "Llegó a su casa, según sus ruedas.");
+  aviso(motivo ? "No llegó a su casa: " + min(motivo) + "." : "Llegó a su casa, según sus ruedas."); return motivo;
 }
 $("volver").onclick = volver;
 $("escasa").onclick = () => { if (paseando()) return; marcarCasa(); pintar(); aviso("Listo, esta es la casa de Dash.") };
