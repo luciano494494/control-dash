@@ -61,6 +61,10 @@ canvas{display:block;width:100%;border-radius:14px}
 #ojito button[aria-pressed=true]{background:#fff;color:#0d2b33;box-shadow:0 0 0 3px #f08a24}
 #vivo{width:auto;max-width:100%;max-height:46vh;margin:0 auto;border:1px solid var(--mute)}
 .explora #diag{display:none}
+#hogar{grid-template-columns:repeat(3,minmax(0,1fr))}#solas[aria-pressed=true]{background:#f08a24;color:#1d1200}
+#pedir{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}#orden{font:600 17px system-ui,sans-serif;min-height:52px;padding:6px 14px;border:2px solid var(--key);border-radius:12px;background:var(--bg);color:var(--ink);width:100%}#pedir button{background:var(--key);color:#fff}
+#hechas{display:grid;gap:5px}#hechas li{padding:8px 12px;border-radius:10px;background:var(--soft)}#hechas li.ya{opacity:.6}#hechas li.ahora{box-shadow:0 0 0 3px #f08a24}#hechas li.mal{box-shadow:0 0 0 3px var(--stop)}
+#ejemplos{display:flex;flex-wrap:wrap;gap:7px}#ejemplos button{font-size:14px;min-height:42px;text-align:left}
 #plano{display:grid;gap:8px}#plano img{display:block;max-width:100%;max-height:70vh;margin:0 auto;border-radius:14px;border:1px solid var(--mute);-webkit-touch-callout:default}
 #inclina,#oir{width:100%}#inclina{margin-bottom:10px}
 #sostener{width:100%;min-height:204px;margin-bottom:10px;font-size:20px;background:var(--key);color:#fff;touch-action:none}#sostener.on{background:#f08a24;color:#1d1200}
@@ -100,10 +104,11 @@ ol{list-style:none;margin:0;padding:0}
 <body>
 <header><div class="in">
   <div class="tit"><div><h1>Manejar a Dash</h1><p id="estado"></p></div><button id="conectar" hidden>Conectar</button></div>
-  <div id="modos"><button data-m="0">Palanca</button><button data-m="1">Dibujar</button><button data-m="2">Bloques</button><button data-m="3">Cabeza</button><button data-m="4">Sonidos</button><button data-m="5">Luces</button><button data-m="6">Explorar</button></div>
+  <div id="modos"><button data-m="0">Palanca</button><button data-m="1">Dibujar</button><button data-m="2">Bloques</button><button data-m="3">Cabeza</button><button data-m="4">Sonidos</button><button data-m="5">Luces</button><button data-m="6">Explorar</button><button data-m="7">Órdenes</button></div>
 </div></header>
 <main class="in">
   <div id="marco"><div id="linea"><p id="aviso" aria-live="polite"></p><button id="otra">Empezar de nuevo</button></div>
+  <div class="fila" id="hogar"><button id="escasa">Esta es su casa</button><button id="volver">Volver a casa</button><button id="solas" aria-pressed="true">Luces solas</button></div>
   <button id="via" hidden>Las luces de Dash no cambiaron</button><p class="ayuda" id="diag" hidden></p>
   <canvas id="piso" role="img" aria-label="Piso visto desde arriba, con Dash"></canvas>
   <canvas id="vivo" role="img" aria-label="Mapa de lo que Dash va recorriendo" hidden></canvas><div id="plano" hidden><h2>Dibujo del mapa</h2><img id="foto" alt="Plano aproximado de lo que recorrió Dash"><p class="ayuda">Para guardarlo, mantené apretado el dibujo o sacá una captura. Explorar otra vez lo reemplaza.</p></div></div>
@@ -125,7 +130,10 @@ ol{list-style:none;margin:0;padding:0}
       <h2>Efectos</h2><div class="fila" id="efectos"></div>
       <h2>Ojo</h2><div id="ojito"></div><div class="fila" id="ojofila"><button data-o="todo">Todo</button><button data-o="nada">Nada</button><button data-o="guino">Guiño</button></div>
       <label class="regla">Brillo del ojo<input type="range" id="brillo" min="0" max="255" step="15" value="255"></label><label class="regla">Luz de la cola<input type="range" id="cola" min="0" max="255" step="15" value="0"></label></section>
-    <section data-p="6"><p class="ayuda">Dash pasea solo, a 10 cm/s como mucho, y busca lugares donde todavía no pasó. Cuando siente algo, frena, lo marca en el mapa y prueba por otro lado. Sin límite, sigue hasta que toques FRENAR; con círculo, para a los 2 minutos.</p><p class="ayuda"><strong>No ve escalones ni desniveles</strong>, y puede chocar cosas finas, bajas, negras o brillantes, como una bolsa de basura. Si choca, retrocede y busca otro lado. Caminá cerca de Dash con el celular y la pantalla prendida: si se aleja mucho se corta el Bluetooth. El mapa es aproximado y se tuerce un poco más cuanto más recorre.</p></section>
+    <section data-p="7" style="display:grid;gap:10px"><form id="pedir"><input id="orden" type="text" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="Avanzá 20 y decí hola" aria-label="Orden para Dash"><button id="mandar">Mandar</button></form>
+      <ol id="hechas" aria-live="polite"></ol>
+      <p class="ayuda">Escribile, o tocá el micrófono del teclado y dictale. Podés juntar varias con «y» o con comas. Entiende, por ejemplo:</p><div id="ejemplos"></div></section>
+    <section data-p="6" style="display:grid;gap:10px"><p class="ayuda" id="dondecasa"></p><p class="ayuda">Dash pasea solo, a 10 cm/s como mucho, y busca lugares donde todavía no pasó. Cuando siente algo, frena, lo marca en el mapa y prueba por otro lado. Sin límite, sigue hasta que toques FRENAR; con círculo, para a los 2 minutos.</p><p class="ayuda"><strong>No ve escalones ni desniveles</strong>, y puede chocar cosas finas, bajas, negras o brillantes, como una bolsa de basura. Si choca, retrocede y busca otro lado. Caminá cerca de Dash con el celular y la pantalla prendida: si se aleja mucho se corta el Bluetooth. El mapa es aproximado y se tuerce un poco más cuanto más recorre.</p></section>
   </div>
 </main>
 <div id="barra"><div class="in"><button id="ir" hidden></button><button id="frenar">FRENAR</button></div></div>
@@ -178,14 +186,14 @@ const TOPE = () => modo === 0 ? 40 : modo === 6 ? 10 : 20, VEL = () => Math.min(
 const duracion = (cm, g) => Math.max(Math.abs(cm) / VEL(), Math.abs(g) / GIRO(), .5), ASIENTA = .6;
 let velProg = null; // la que puso un bloque Velocidad, solo mientras corre el programa
 let giraBot = 0, giraDedo = null, vista = [], foco = null;
-let modo = topar(lee("tres.modo", 0) | 0, 0, 6);
+let modo = topar(lee("tres.modo", 0) | 0, 0, 7);
 let x, y, th, luz = "#e9fbff", cab = 0, alza = 0, // cab positivo = izquierda, alza positivo = arriba, en grados
    llego = false, tapado = false; // th en pantalla: positivo = derecha
 let pal = { x: 0, y: 0 }, dedo = null, ruta = [], siguiendo = false, trazo = null, tramoSim = null, corrida = 0, corriendo = false;
-const teclas = new Set();
+const teclas = new Set(), paseando = () => explorando || volviendo;
 const PARTES = { izq: 11, der: 12, cuello: 3 }, fijos = { izq: [233, 251, 255], der: [233, 251, 255], cuello: [31, 111, 102] }, luces = { ...fijos }; // izq y der: las orejas de Dash
 const enCss = c => !c || !(c[0] + c[1] + c[2]) ? "#33454b" : `rgb(${c})`;
-let efecto = null, interm = false, parte = "", ojo = 4095, giroAct = 0, explorando = false, hayPlano = false, puntos = [], rastro = [], incDedo = null;
+let efecto = null, interm = false, parte = "", ojo = 4095, giroAct = 0, explorando = false, volviendo = false, luzSola = lee("tres.solas", true) !== false, casa = null, huella = [], ultHuella = null, hayPlano = false, puntos = [], rastro = [], incDedo = null;
 const aviso = t => { if ($("aviso").textContent !== t) $("aviso").textContent = t };
 const vuelta = a => ((a + 180) % 360 + 360) % 360 - 180;
 
@@ -235,7 +243,7 @@ async function vaciar() {
   enviando = false;
 }
 const mandarFreno = () => { andando = false; return enviar(FRENO, true).catch(e => { if (real()) aviso("No pude mandar el freno (" + causa(e) + "). Levantá a Dash.") }) };
-function leerCuerpo(v) { s.tCuerpo = Date.now(); const gp = v.getUint8(11) & 1; if (gp && !s.golpe) s.tGolpe = s.tCuerpo; s.golpe = gp; s.alzado = !!(v.getUint8(11) & 4); vigilar(); leerRuido(v) }
+function leerCuerpo(v) { s.tCuerpo = Date.now(); const gp = v.getUint8(11) & 1; if (gp && !s.golpe) s.tGolpe = s.tCuerpo; s.golpe = gp; const al = !!(v.getUint8(11) & 4); if (al && !s.alzado && casa) { casa = null; huella = []; perdioCasa = true } s.alzado = al; vigilar(); if (perdioCasa) { perdioCasa = false; pintar(); if (real()) aviso("Levantaste a Dash: ya no sabe dónde está su casa. Marcala otra vez.") } leerRuido(v) }
 function leerRuedas(v) {
   const b = i => v.getUint8(i), n = { yaw: b(13) << 8 | b(12), izq: b(15) << 8 | b(14), der: b(17) << 8 | b(16) }, primera = !s.tRuedas;
   s.tRuedas = Date.now(); s.derecha = b(6); s.izquierda = b(7); s.adelante = Math.max(b(6), b(7)); s.atras = b(8);
@@ -259,13 +267,14 @@ function problema() {
   if (Date.now() - Math.min(s.tCuerpo, s.tRuedas) > VIEJO) return "No llegan datos de los sensores";
   return null;
 }
-const algo = sen => real() ? (sen > 0 ? s.adelante : s.atras) >= (explorando ? 5 : VEL() > 20 ? 6 : UMBRAL) /* rápido: frena con la primera señal */ : rayos(sen);
+const algo = sen => real() ? (sen > 0 ? s.adelante : s.atras) >= (paseando() ? 5 : VEL() > 20 ? 6 : UMBRAL) /* rápido: frena con la primera señal */ : rayos(sen);
 const donde = sen => sen > 0 ? "Hay algo adelante" : "Hay algo atrás";
+let perdioCasa = false;
 let sentido = 0; // hacia dónde va ahora con la palanca o el dibujo
 // Choques que el sensor de adelante no vio, solo al explorar y yendo para adelante: Dash avisa un golpe, las ruedas casi no avanzan o se desvía de la recta
 const CHOCO = "Chocó con algo que no vio";
 function choco() {
-  const t = Date.now(), m = movReal; if (!explorando || !(m.cm > 0)) return null;
+  const t = Date.now(), m = movReal; if (!paseando() || !(m.cm > 0)) return null;
   if (!m.t0) { m.t0 = m.tv = t; m.th0 = th; m.cv = s.cm || 0; return null }
   if (t - m.t0 > 500 && (s.tGolpe > m.t0 + 500 || s.golpe && s.tGolpe > m.t0)) return "golpe"; // el sacudón de arrancar no cuenta, salvo que siga
   if (Math.abs(vuelta(th - m.th0)) > 10) return "desvío"; // más de 10 grados en 0,6 segundos: un desvío lento es normal
@@ -281,7 +290,7 @@ function vigilar() {
   if (movReal) { const m = problema() || (movReal.cm && algo(movReal.cm) ? donde(movReal.cm) : (siguiendo || explorando) && movReal.cm && saliendo(Math.sign(movReal.cm)) ? BORDE : null); if (m) movReal.fin(m) }
   else if (andando) { const m = problema(); if (m) { soltarTodo(); aviso("Frenó solo: " + min(m) + ".") } else if (sentido && algo(sentido)) chocar(sentido) }
 }
-const VERSION = 17, causa = e => { // Bluefy puede rechazar con un número o un texto, sin .message
+const VERSION = 18, causa = e => { // Bluefy puede rechazar con un número o un texto, sin .message
   if (e === undefined || e === null) return "sin detalle";
   if (typeof e !== "object") return "código " + e;
   const t = [e.name, e.message].filter(Boolean).join(": ");
@@ -362,11 +371,23 @@ setInterval(() => { if (modo === 1 && siguiendo && ruta.length) aviso("Frena en 
 // Con el Dash real, entre un dibujo y otro la pantalla vuelve a ponerlo al medio mirando para arriba: el error acumulado no pasa al dibujo siguiente.
 // El círculo de espacio libre se corre junto, para que siga marcando el mismo lugar del piso.
 const SALIDA = [AN / 2, 90];
+function mudar(nx, ny, nth) {
+  const a = (nth - th) * RAD, c = Math.cos(a), d = Math.sin(a), x0 = x, y0 = y, f = p => [nx + (p[0] - x0) * c - (p[1] - y0) * d, ny + (p[0] - x0) * d + (p[1] - y0) * c];
+  if (casa) casa = [...f(casa), vuelta(casa[2] + nth - th)];
+  huella = huella.map(f); rastro = rastro.map(f); puntos = puntos.map(f); if (ultHuella) ultHuella = f(ultHuella);
+  x = nx; y = ny; th = nth;
+}
+function marcarCasa() { casa = [x, y, th]; huella = [[x, y]]; ultHuella = [x, y] }
+// Lugares por donde ya pasó desde que se marcó la casa, uno cada 5 cm: por ahí sabe volver
+setInterval(() => {
+  if (!casa || !ultHuella || Math.hypot(x - ultHuella[0], y - ultHuella[1]) < 5) return;
+  ultHuella = [x, y]; if (!huella.some(p => Math.hypot(p[0] - x, p[1] - y) < 5)) huella.push([x, y]);
+}, 120);
 function acomodar() {
   if (!real() || modo !== 1 || siguiendo || trazo !== null || ruta.length || andando || Math.hypot(x - SALIDA[0], y - SALIDA[1]) < .3 && Math.abs(vuelta(th + 90)) < .5) return;
   const a = (-90 - th) * RAD, dx = centro[0] - x, dy = centro[1] - y;
   centro = [SALIDA[0] + dx * Math.cos(a) - dy * Math.sin(a), SALIDA[1] + dx * Math.sin(a) + dy * Math.cos(a)];
-  [x, y] = SALIDA; th = -90;
+  mudar(...SALIDA, -90);
 }
 setInterval(acomodar, 300);
 function pedido() {
@@ -405,7 +426,7 @@ function tramo(cm, g) { // g positivo = izquierda
   });
 }
 function soltarTodo() {
-  corrida++; corriendo = false; siguiendo = false; explorando = false; velProg = null; incDedo = null; $("sostener").classList.remove("on"); pal = { x: 0, y: 0 }; dedo = null; giraBot = 0; giraDedo = null; teclas.clear(); sentido = 0;
+  corrida++; corriendo = false; siguiendo = false; explorando = volviendo = false; velProg = null; incDedo = null; $("sostener").classList.remove("on"); pal = { x: 0, y: 0 }; dedo = null; giraBot = 0; giraDedo = null; teclas.clear(); sentido = 0;
   const t = tramoSim; tramoSim = null; t?.ok("Frenado");
   if (movReal) movReal.fin("Frenado"); else if (real()) mandarFreno();
   document.querySelectorAll(".va").forEach(b => b.classList.remove("va"));
@@ -431,7 +452,8 @@ const dondeMira = () => { const t = []; if (cab) t.push(Math.abs(cab) + "° a la
 
 function empezar() {
   soltarTodo(); ruta = []; puntos = []; rastro = []; caja = null; hayPlano = false; tapado = llego = false;
-  [x, y, th] = real() ? [AN / 2, 90, -90] : [28, 122, -90]; centro = [x, y];
+  if (real() && x !== undefined) mudar(AN / 2, 90, -90); else { [x, y, th] = real() ? [AN / 2, 90, -90] : [28, 122, -90]; casa = null; huella = [] }
+  centro = [x, y];
   aviso(real() ? "En la pantalla, arriba es hacia donde mira tu Dash." : "Llevá a Dash hasta la meta naranja."); prever(); pintar();
 }
 function pintar() {
@@ -440,10 +462,11 @@ function pintar() {
   $("bola").style.transform = `translate(${pal.x * 62}px,${pal.y * 62}px)`;
   document.querySelectorAll(".gira").forEach(b => b.classList.toggle("on", +b.dataset.gira === giraBot));
   $("ojo").style.left = `calc(50% - (50% - 32px) * ${cab / CAB_MAX})`; $("ojo").style.top = `calc(50% - (50% - 32px) * ${alza / (alza > 0 ? ARRIBA : ABAJO)})`; $("mira").textContent = dondeMira();
-  document.body.classList.toggle("explora", explorando); $("vivo").hidden = !explorando; $("plano").hidden = explorando || modo !== 6 || !hayPlano; $("piso").hidden = explorando || !$("plano").hidden;
+  document.body.classList.toggle("explora", paseando()); $("vivo").hidden = !paseando(); $("plano").hidden = paseando() || modo !== 6 || !hayPlano; $("piso").hidden = paseando() || !$("plano").hidden;
   $("rapidez").max = TOPE(); $("rapidez").value = VEL(); $("cuanto").textContent = VEL() + " cm/s"; $("rapidez").disabled = corriendo;
-  $("ir").hidden = [0, 3, 4, 5].includes(modo); $("vel").hidden = [3, 4, 5].includes(modo); $("lugar").hidden = modo !== 1 && modo !== 6; $("espacio").value = radioLibre(); $("ir").textContent = modo === 1 ? "Seguir" : modo === 6 ? "Explorar" : "Empezar";
-  $("ir").disabled = modo === 6 ? explorando : modo === 1 ? !ruta.length || trazo !== null || siguiendo : corriendo || !$("prog").children.length;
+  $("ir").hidden = [0, 3, 4, 5, 7].includes(modo); $("mandar").disabled = corriendo; $("escasa").disabled = paseando(); $("volver").disabled = !casa || volviendo; $("solas").setAttribute("aria-pressed", luzSola); $("hogar").hidden = modo !== 6;
+  $("dondecasa").textContent = casa ? "Su casa está marcada. Si lo levantás, hay que marcarla otra vez." : "Poné a Dash en su casa y tocá «Esta es su casa». Si no, su casa es donde empieza a explorar."; $("vel").hidden = [3, 4, 5].includes(modo); $("lugar").hidden = modo !== 1 && modo !== 6; $("espacio").value = radioLibre(); $("ir").textContent = modo === 1 ? "Seguir" : modo === 6 ? "Explorar" : "Empezar";
+  $("ir").disabled = modo === 6 ? paseando() : modo === 1 ? !ruta.length || trazo !== null || siguiendo : corriendo || !$("prog").children.length;
   $("prog").inert = $("caja").inert = corriendo; $("borrar").disabled = corriendo || !$("prog").children.length;
 }
 
@@ -559,8 +582,14 @@ $("brillo").onchange = e => orden(ordBrillo(+e.target.value), "del brillo");
 $("cola").onchange = e => orden(ordCola(+e.target.value), "de la cola");
 pintarLuces();
 const girandoA = () => { const g = movReal ? movReal.g : tramoSim ? tramoSim.g : 0; return g ? (g > 0 ? "izq" : "der") : Math.abs(giroAct) > 12 ? (giroAct > 0 ? "der" : "izq") : null };
+// Mientras pasea elige los colores solo: cambia cada 7 segundos, y muestra naranja si siente algo, rojo si choca y verde al llegar a su casa
+let animo = null, animoFin = 0;
+const sentir = (rgb, ms) => { animo = rgb; animoFin = Date.now() + ms };
+const ALEGRES = [[0, 200, 255], [150, 0, 255], [0, 255, 0], [255, 0, 120], [0, 0, 255], [255, 176, 0], [0, 255, 140]];
 function colorDe(k) {
   const t = Date.now();
+  if (luzSola && t < animoFin) return animo;
+  if (luzSola && paseando()) return ALEGRES[(Math.floor(t / 7000) * 3 + (k === "cuello" ? 0 : 2)) % ALEGRES.length];
   if (interm && k === girandoA()) return t % 800 < 400 ? [255, 120, 0] : [0, 0, 0];
   if (efecto === "arco") { const n = Math.floor(t / 400) * 20 + { izq: 0, der: 120, cuello: 240 }[k], c = d => Math.round(255 * topar(Math.abs(((n + d) % 360) / 60 - 3) - 1, 0, 1)); return [c(0), c(240), c(120)] }
   if (efecto === "poli") { const f = t % 1400 < 700; return k === "cuello" ? [0, 0, 0] : f === (k === "izq") ? [255, 0, 0] : [0, 0, 255] }
@@ -660,15 +689,17 @@ function rumboNuevo(evitar) { // evitar: grados alrededor de donde mira que no s
 }
 const novedad = () => { const q = [x + Math.cos(th * RAD) * 50, y + Math.sin(th * RAD) * 50]; let c = 90; for (const p of rastro) c = Math.min(c, Math.hypot(p[0] - q[0], p[1] - q[1])); return c };
 const MUDOS = "No llegan datos de los sensores", metros = () => { let t = 0; for (let i = 1; i < rastro.length; i++) t += Math.hypot(rastro[i][0] - rastro[i - 1][0], rastro[i][1] - rastro[i - 1][1]); return (t / 100).toFixed(1).replace(".", ",") };
+// Si los sensores se callan un momento, Dash ya frenó: espera hasta 6 segundos y sigue
+async function insistir(cm, g, sigue) { const m = await tramo(cm, g); if (m !== MUDOS || !sigue()) return m; aviso("Perdí la señal de Dash. Acercate."); for (let i = 0; i < 60 && sigue(); i++) { await dormir(100); if (!problema()) return null } return m }
 async function explorar() {
   soltarTodo();
   const m0 = problema(); if (real() && m0) return aviso("No se mueve: " + min(m0) + ".");
-  puntos = []; rastro = []; caja = null; hayPlano = false; tapado = false; if (real()) { x = AN / 2; y = AL / 2; th = -90 } centro = [x, y];
+  if (real()) mudar(AN / 2, AL / 2, -90);
+  puntos = []; rastro = []; caja = null; hayPlano = false; tapado = false; centro = [x, y]; if (!casa) marcarCasa();
   const yo = corrida, sigue = () => corrida === yo, abierto = real() && !radioLibre(), fin = abierto ? Infinity : Date.now() + 120000, PASO = abierto ? 50 : 30; let seguidos = 0, motivo = null, pantalla = null, choques = 0;
   explorando = true; pintar();
   try { navigator.wakeLock?.request("screen").then(w => { if (explorando && sigue()) pantalla = w; else w.release() }, () => {}) } catch {}
-  // Si los sensores se callan un momento, Dash ya frenó: espera hasta 6 segundos y sigue
-  const hacer = async (cm, g) => { const m = await tramo(cm, g); if (m !== MUDOS || !sigue()) return m; aviso("Perdí la señal de Dash. Acercate."); for (let i = 0; i < 60 && sigue(); i++) { await dormir(100); if (!problema()) return null } return m };
+  const hacer = (cm, g) => insistir(cm, g, sigue);
   const girar = async g => { const m = await hacer(0, vuelta(-g)); return m };
   try {
     while (Date.now() < fin) {
@@ -678,6 +709,7 @@ async function explorar() {
       if (!m) { seguidos = 0; if (novedad() < 25) giro = rumboNuevo(0) }
       else if (m === BORDE) giro = vuelta(Math.atan2(centro[1] - y, centro[0] - x) / RAD - th) + Math.random() * 70 - 35;
       else if (m === donde(1) || m === CHOCO) {
+        sentir(m === CHOCO ? [255, 0, 0] : [255, 90, 0], m === CHOCO ? 2500 : 1500);
         const dif = real() ? s.izquierda - s.derecha : 0, a = (th + (dif > 5 ? -20 : dif < -5 ? 20 : 0)) * RAD, r = RADIO + (m === CHOCO ? 3 : real() ? 10 : ALCANCE), p = [x + Math.cos(a) * r, y + Math.sin(a) * r];
         if (!puntos.some(q => Math.hypot(p[0] - q[0], p[1] - q[1]) < 5)) { puntos.push(p); agrandar(p) }
         if (++seguidos > 12) { motivo = "No encuentro por dónde salir"; break }
@@ -692,8 +724,55 @@ async function explorar() {
     aviso((motivo ? "Se detuvo: " + min(motivo) + ". " : "Terminó de explorar. ") + "Recorrió " + metros() + " m y marcó " + (puntos.length === 1 ? "1 obstáculo." : puntos.length + " obstáculos.") + (choques ? " Chocó " + choques + (choques === 1 ? " vez." : " veces.") : ""));
   } finally { pantalla?.release().catch(() => {}) }
 }
+// ---- Volver a casa: solo por lugares donde ya pasó ----
+function caminoACasa(evitar) { // el camino con menos pasos entre las huellas; null si no hay
+  const n = [casa, ...huella].filter((p, i) => !i || !evitar.some(q => Math.hypot(p[0] - q[0], p[1] - q[1]) < 15)), de = new Array(n.length).fill(-2), cola = [];
+  const cerca = (p, q, r) => Math.hypot(p[0] - q[0], p[1] - q[1]) < r;
+  for (const r of [17, 30]) { n.forEach((p, i) => { if (cerca(p, [x, y], r)) { de[i] = -1; cola.push(i) } }); if (cola.length) break }
+  for (let c = 0; c < cola.length && de[0] === -2; c++) for (let i = 0; i < n.length; i++) if (de[i] === -2 && cerca(n[i], n[cola[c]], 17)) { de[i] = cola[c]; cola.push(i) }
+  if (de[0] === -2) return null;
+  const r = []; for (let i = 0; i >= 0; i = de[i]) r.push([n[i][0], n[i][1]]);
+  return rectas([[x, y], ...r.reverse()], 4).slice(1);
+}
+const aCasa = () => Math.hypot(casa[0] - x, casa[1] - y);
+async function volver() {
+  soltarTodo();
+  if (!casa) return aviso("Todavía no marcaste la casa de Dash.");
+  const m0 = problema(); if (real() && m0) return aviso("No se mueve: " + min(m0) + ".");
+  const u = rastro[rastro.length - 1]; if (!u || Math.hypot(x - u[0], y - u[1]) > 15) { rastro = [[x, y]]; puntos = [] }
+  const yo = corrida, sigue = () => corrida === yo, evitar = []; let motivo = null, veces = 0;
+  volviendo = true; tapado = false; pintar(); aviso("Volviendo a casa, a unos " + Math.round(aCasa()) + " cm.");
+  while (aCasa() > 5) {
+    const camino = caminoACasa(evitar); if (!camino) { motivo = "No encuentro por dónde volver"; break }
+    let malo = null;
+    for (const p of camino) {
+      for (let i = 0; i < 40 && !malo; i++) {
+        const l = Math.hypot(p[0] - x, p[1] - y); if (l < 3) break;
+        const g = vuelta(Math.atan2(p[1] - y, p[0] - x) / RAD - th);
+        if (Math.abs(g) > MIN_GIRO) { malo = await insistir(0, -g, sigue); if (!sigue()) return; if (malo) break }
+        malo = await insistir(Math.min(50, Math.hypot(p[0] - x, p[1] - y)), 0, sigue); if (!sigue()) return;
+        if (!malo) aviso("Volviendo a casa, a unos " + Math.round(aCasa()) + " cm.");
+      }
+      if (malo) break;
+    }
+    if (!malo) break;
+    if (malo !== donde(1) && malo !== CHOCO) { motivo = malo; break }
+    if (aCasa() < 25) break; // lo que siente es la pared de su casa
+    sentir(malo === CHOCO ? [255, 0, 0] : [255, 90, 0], 1500);
+    const q = [x + Math.cos(th * RAD) * 16, y + Math.sin(th * RAD) * 16]; evitar.push(q); puntos.push(q);
+    if (++veces > 5) { motivo = "Hay algo en el camino a su casa"; break }
+    const at = await insistir(-10, 0, sigue); if (!sigue()) return;
+    if (at && at !== donde(-1)) { motivo = at; break }
+  }
+  if (!motivo) { const g = vuelta(casa[2] - th); if (Math.abs(g) > MIN_GIRO) { await insistir(0, -g, sigue); if (!sigue()) return } sentir([0, 255, 0], 4000) }
+  volviendo = false; tapado = false; corrida++; pintar();
+  aviso(motivo ? "No llegó a su casa: " + min(motivo) + "." : "Llegó a su casa, según sus ruedas.");
+}
+$("volver").onclick = volver;
+$("escasa").onclick = () => { if (paseando()) return; marcarCasa(); pintar(); aviso("Listo, esta es la casa de Dash.") };
+$("solas").onclick = () => { luzSola = !luzSola; guarda("tres.solas", luzSola); pintar() };
 let exploraba = false;
-setInterval(() => { if (exploraba && !explorando) hacerPlano(); exploraba = explorando; if (!explorando) return; const u = rastro[rastro.length - 1]; if (!u || Math.hypot(x - u[0], y - u[1]) > 4) { rastro.push([x, y]); agrandar([x, y]) } }, 150);
+setInterval(() => { const antes = exploraba; exploraba = paseando(); if (antes && !exploraba) hacerPlano(); if (!exploraba) return; const u = rastro[rastro.length - 1]; if (!u || Math.hypot(x - u[0], y - u[1]) > 4) { rastro.push([x, y]); agrandar([x, y]) } }, 150);
 
 // Plano en papel: lo que Dash recorrió con su ancho, y los obstáculos. Une los que están a menos de 25 cm, como si fueran la misma cosa
 function hacerPlano() {
@@ -701,7 +780,7 @@ function hacerPlano() {
   const c = document.createElement("canvas"); trazarPlano(c, 1200, rastro, "Final");
   $("foto").src = c.toDataURL("image/png"); hayPlano = true; pintar();
 }
-setInterval(() => { if (explorando && rastro.length) trazarPlano($("vivo"), 800, [...rastro, [x, y]], "Ahora") }, 500);
+setInterval(() => { if (paseando() && rastro.length) trazarPlano($("vivo"), 800, [...rastro, [x, y]], "Ahora") }, 500);
 function trazarPlano(c, ancho, rastro, ultimo) {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const l of [rastro, puntos]) for (const p of l) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]) }
   const tam = Math.max(x1 - x0, y1 - y0), mar = 22 + tam * .04, medioX = (x0 + x1) / 2, an = Math.max(110, x1 - x0 + 2 * mar, (y1 - y0 + 2 * mar) * .6), al = Math.max(an * .6, y1 - y0 + 2 * mar), u = an / 110, pie = 34 * u;
@@ -720,7 +799,9 @@ function trazarPlano(c, ancho, rastro, ultimo) {
   d.strokeStyle = d.fillStyle = "#3b2a1a"; d.lineWidth = gr * 1.25;
   puntos.forEach((p, i) => { d.beginPath(); d.arc(...p, gr, 0, 7); d.fill(); for (let j = i + 1; j < puntos.length; j++) { const q = puntos[j]; if (Math.hypot(p[0] - q[0], p[1] - q[1]) < 25) { d.beginPath(); d.moveTo(...p); d.lineTo(...q); d.stroke() } } });
   const marca = (p, col, t, dy) => { d.fillStyle = col; d.beginPath(); d.arc(...p, 2.2 * u, 0, 7); d.fill(); d.font = `700 ${5 * u}px system-ui`; d.textAlign = "center"; d.lineWidth = 1.4 * u; d.strokeStyle = "#fffdf6"; d.strokeText(t, p[0], p[1] + dy * u); d.fillText(t, p[0], p[1] + dy * u) };
-  marca(rastro[0], "#18803f", "Salida", -4.5); marca(rastro[rastro.length - 1], "#d6361f", ultimo, 8);
+  const enCasa = casa && Math.hypot(casa[0] - rastro[0][0], casa[1] - rastro[0][1]) < 12;
+  if (casa && !enCasa && casa[0] > x0 && casa[0] < x0 + an && casa[1] > y0 && casa[1] < y0 + al) marca(casa.slice(0, 2), "#7a48e0", "Casa", -4.5);
+  marca(rastro[0], enCasa ? "#7a48e0" : "#18803f", enCasa ? "Casa" : "Salida", -4.5); marca(rastro[rastro.length - 1], "#d6361f", ultimo, 8);
   d.restore(); d.translate(0, al); d.scale(u, u);
   d.fillStyle = "#0d2b33"; d.textAlign = "left"; d.font = "700 6px system-ui"; d.fillText("Mapa de Dash", 5, 9);
   d.font = "4.4px system-ui"; d.fillText("Aproximado. " + metros() + " m, " + (puntos.length === 1 ? "1 obstáculo." : puntos.length + " obstáculos."), 5, 16);
@@ -852,11 +933,79 @@ async function correr() {
   aviso(motivo ? "Se detuvo: " + min(motivo) + "." : llego && !real() ? "¡Llegaste a la meta!" : "Terminó el programa.");
 }
 
+// ---- Órdenes escritas o dictadas: se entienden acá mismo, sin mandar nada afuera ----
+const llano = t => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[¡!¿?"«»]/g, " ").replace(/\s+/g, " ").trim();
+const NUMEROS = { un: 1, uno: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, quince: 15, veinte: 20, veinticinco: 25, treinta: 30, cuarenta: 40, cincuenta: 50, sesenta: 60, setenta: 70, ochenta: 80, noventa: 90, cien: 100, ciento: 100, doscientos: 200 };
+const TONOS = [[/\broj[oa]s?\b/, "Rojo"], [/\bnaranjas?\b|\banaranjad/, "Naranja"], [/\bamarill/, "Amarillo"], [/\bverdes?\b/, "Verde"], [/\bcelestes?\b/, "Celeste"], [/\bazul(es)?\b/, "Azul"], [/\bvioletas?\b|\bmorad|\blila/, "Violeta"], [/\brosas?\b|\brosad/, "Rosa"], [/\bblanc[oa]s?\b/, "Blanco"], [/\bapag/, "Apagado"]];
+const DICHOS = [[/\bhola\b|\bsalud/, 0, "Hola"], [/\bchau\b|\badios\b/, 0, "Chau"], [/\boh,? no\b/, 0, "Oh, no"], [/\bokay\b|\bok\b/, 0, "Okay"], [/\bta ?-?da\b/, 0, "¡Ta-dá!"], [/\byupi\b|\bfestej/, 0, "¡Yupi!"], [/\bbostez/, 0, "Bostezo"], [/\ba la carga\b/, 0, "¡A la carga!"], [/\bconfundid/, 0, "Confundido 1"], [/\bbocina/, 1, "Bocina de camión"], [/\bmotor\b/, 1, "Motor"], [/\bchirrid/, 1, "Chirrido de ruedas"], [/\bhelicoptero/, 1, "Helicóptero"], [/\bavion/, 1, "Avión"], [/\bbarco/, 1, "Barco"], [/\btren\b/, 1, "Tren"], [/\bbip\b/, 2, "Bip"], [/\blaser\b/, 2, "Láser"], [/\bzumb/, 2, "Zumbido"], [/\bpavo\b/, 2, "Pavo"]];
+// Devuelve { n: lo que va a hacer, f: función que lo hace, final: si tiene que ir último } o un texto con lo que falta
+function entender(p) {
+  const num = /(\d+(?:[.,]\d+)?)/.exec(p), v = num ? parseFloat(num[1].replace(",", ".")) : null, izq = /izquierda/.test(p), der = /derecha/.test(p), lado = izq ? "izquierda" : "derecha";
+  const nada = () => Promise.resolve(null);
+  if (/^(frena|frenar|para|stop|alto|basta|quieto|quedate quieto)$/.test(p)) return { n: "Frenar", freno: true };
+  if (/\besta es (tu|su|la) casa\b|\b(aca|aqui) esta (tu|su) casa\b|\b(tu|su) casa es (aca|aqui)\b|\bmarca.*casa\b/.test(p)) return { n: "Marcar su casa acá", f: () => { marcarCasa(); return nada() } };
+  if (/\bcasa\b/.test(p)) return { n: "Volver a casa", final: volver };
+  if (/\bexplor|\bpasea|\bmapea|\brecorre/.test(p)) return { n: "Explorar", final: explorar };
+  if (/\bespera|\bsegundos?\b/.test(p)) { const t = topar(v ?? 1, .5, 60); return { n: "Esperar " + segs(t), f: async sigue => { const fin = Date.now() + t * 1000; while (sigue() && Date.now() < fin) await dormir(50); return null } } }
+  if (/\bvelocidad\b/.test(p)) { if (v === null) return "decime qué velocidad, de 5 a 20"; const c = topar(Math.round(v / 5) * 5, 5, 20); return { n: "Velocidad " + c + " cm/s", f: () => { velProg = c; pintar(); return nada() } } }
+  if (/\bcabeza\b|\bmira/.test(p)) {
+    const g = topar(v ?? 45, 0, CAB_MAX), c = izq ? g : der ? -g : 0, a = /\barriba\b/.test(p) ? ARRIBA : /\babajo\b/.test(p) ? -ABAJO : 0;
+    if (!izq && !der && !a && !/frente|adelante|centro|derecho/.test(p)) return "decime para dónde mira";
+    return { n: "Mirar " + (izq || der ? "a la " + lado : a > 0 ? "arriba" : a < 0 ? "abajo" : "al frente"), f: async () => { mirarA(c, a); await dormir(700); return null } };
+  }
+  if (/\bmio\b|\bmi sonido\b/.test(p)) { const k = "Mío " + topar(Math.round(v ?? 1), 1, 10); return { n: "Sonido: " + k, f: () => sonar(3, k) } }
+  for (const [r, g, k] of DICHOS) if (r.test(p)) return { n: "Sonido: " + k, f: () => sonar(g, k) };
+  if (/arco ?iris/.test(p)) return { n: "Luces arcoíris", f: () => { efecto = "arco"; pintarLuces(); return nada() } };
+  if (/\bpolicia\b/.test(p)) return { n: "Luces de policía", f: () => { efecto = "poli"; pintarLuces(); return nada() } };
+  const tono = TONOS.find(([r]) => r.test(p));
+  if (tono) { const k = /\bcuello\b/.test(p) ? "cuello" : /\boreja\b/.test(p) && (izq || der) ? (izq ? "izq" : "der") : ""; return { n: (k === "cuello" ? "Cuello: " : k ? "Oreja " + lado + ": " : "Luces: ") + tono[1].toLowerCase(), f: () => { const antes = parte; parte = k; colorear(PALETA[tono[1]]); parte = antes; pintarLuces(); return nada() } } }
+  if (/\bluz|\bluces|\bcolor/.test(p)) return "decime de qué color";
+  const medio = /\bmedio metro\b/.test(p), cm = topar(medio ? 50 : v === null ? 30 : /\bmetros?\b|\d ?m\b/.test(p) ? v * 100 : v, 1, 500);
+  const andar = d => async sigue => { let falta = cm; while (falta > .5) { const t = Math.min(50, falta), m = await tramo(d * t, 0); if (m || !sigue()) return m; falta -= t } return null };
+  if (/\batras\b|\bretroced/.test(p)) return { n: "Ir para atrás " + cm + " cm", f: andar(-1) };
+  if (/\bgir|\bdobl|\brota|\bvuelta/.test(p) || (izq || der) && !/\badelante\b|\bavanz/.test(p)) {
+    const gr = /\bmedia vuelta\b/.test(p) ? 180 : /\bvueltas?\b/.test(p) ? topar(v ?? 1, 1, 5) * 360 : topar(v ?? 90, 1, 1800);
+    if (!izq && !der && !/vuelta/.test(p)) return "decime si es a la izquierda o a la derecha";
+    return { n: "Girar " + gr + "° a la " + lado, f: async sigue => { let falta = gr; while (falta > .5) { const t = Math.min(180, falta), m = await tramo(0, izq ? t : -t); if (m || !sigue()) return m; falta -= t } return null } };
+  }
+  if (/\badelante\b|\bavanz|\bcamin|\banda\b|\bmovete\b|\bsegui\b/.test(p)) return { n: "Avanzar " + cm + " cm", f: andar(1) };
+  return "no entendí";
+}
+function partirOrden(texto) {
+  let t = llano(texto).replace(/(\d)[.,](\d)/g, "$1_$2").replace(/\boh,? no\b/g, "oh no");
+  t = t.replace(/\b(treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa) y (uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve)\b/g, (_, a, b) => NUMEROS[a] + NUMEROS[b]).replace(/[a-z]+/g, w => Object.hasOwn(NUMEROS, w) ? NUMEROS[w] : w);
+  return t.split(/\s*[,;.]\s*|\s+(?:y|e|despues|luego|entonces)\s+/).map(q => q.replace(/_/g, ",").replace(/^(?:y|despues|luego|entonces|dash|hola dash|por favor)\s+(?=\S)/, "").trim()).filter(q => q && q !== "dash" && q !== "por favor" && q !== "despues" && q !== "luego");
+}
+const sonar = (g, k) => { if (!real()) { aviso("Ahí sonaría: " + k + ". El simulador no tiene sonido."); return dormir(600).then(() => null) } return enviar(ordSonido(...SONIDOS[GRUPOS[g]][k])).then(() => dormir(1500)).then(() => null) };
+async function obedecer(texto) {
+  const partes = partirOrden(texto); if (!partes.length) return;
+  const cosas = partes.map(entender), ol = $("hechas");
+  if (cosas.some(c => c.freno)) { frenar(); return }
+  ol.replaceChildren(...cosas.map((c, i) => { const li = document.createElement("li"); li.textContent = typeof c === "string" ? "«" + partes[i] + "»: " + c : c.n; if (typeof c === "string") li.className = "mal"; return li }));
+  if (cosas.some(c => typeof c === "string")) return aviso("No hice nada: hay una parte que no entendí.");
+  const u = cosas.findIndex(c => c.final); if (u >= 0 && u < cosas.length - 1) { ol.children[u].className = "mal"; return aviso("No hice nada: «" + cosas[u].n + "» tiene que ir al final.") }
+  soltarTodo(); const yo = corrida, sigue = () => yo === corrida; let motivo = real() && cosas.some(c => /Avanzar|atrás|Girar/.test(c.n || "")) ? problema() : null;
+  if (motivo) return aviso("No se mueve: " + min(motivo) + ".");
+  corriendo = true; pintar(); aviso("Haciendo lo que pediste.");
+  for (let i = 0; i < cosas.length; i++) {
+    const li = ol.children[i]; li.className = "ahora";
+    if (cosas[i].final) { corriendo = false; li.className = "ya"; elegir(6); return cosas[i].final() }
+    try { motivo = await cosas[i].f(sigue) } catch (e) { motivo = "No salió la orden: " + causa(e) }
+    if (!sigue()) { li.className = ""; return }
+    if (motivo) { li.className = "mal"; break }
+    li.className = "ya"; await dormir(200); if (!sigue()) return;
+  }
+  corriendo = false; corrida++; velProg = null; pintar(); aviso(motivo ? "Se detuvo: " + min(motivo) + "." : "Listo.");
+}
+$("pedir").onsubmit = e => { e.preventDefault(); const t = $("orden").value; if (!t.trim()) return; $("orden").blur(); $("orden").value = ""; obedecer(t) };
+$("ejemplos").innerHTML = ["Avanzá 20 y decí hola", "Girá a la izquierda y avanzá medio metro", "Poné las luces en azul", "Mirá a la derecha, esperá 2 segundos y mirá al frente", "Esta es tu casa", "Explorá", "Volvé a casa"].map(t => `<button type="button">${t}</button>`).join("");
+$("ejemplos").onclick = e => { const b = e.target.closest("button"); if (b) $("orden").value = b.textContent };
+
 // ---- Conexión ----
 function cortado() {
   car = null; const m = movReal; movReal = null; if (m) clearTimeout(m.r); andando = false;
   cola.forEach(t => t.mal(new Error("se cortó el Bluetooth"))); cola = [];
-  const r = rastro, p = puntos, salvar = explorando && r.length > 1;
+  const r = rastro, p = puntos, salvar = paseando() && r.length > 1;
   empezar(); if (salvar) { rastro = r; puntos = p; hacerPlano(); rastro = []; puntos = [] }
   aviso("Se cortó la conexión con Dash. " + (salvar ? "El dibujo de lo que recorrió quedó en Explorar." : "Volvió el simulador."));
 }
@@ -924,7 +1073,7 @@ async function conectar() {
         await dormir(700);
       }
     }
-    conectando = false; car = c; cab = alza = 0; empezar(); avisarLuces("verde");
+    conectando = false; car = c; cab = alza = 0; casa = null; huella = []; empezar(); avisarLuces("verde");
   } catch (e) {
     conectando = false; car = null; try { equipo?.gatt.disconnect() } catch {}
     empezar();
@@ -940,8 +1089,8 @@ function elegir(i) {
   modo = i; guarda("tres.modo", i); soltarTodo(); ruta = [];
   document.querySelectorAll("#modos button").forEach((b, j) => b.setAttribute("aria-pressed", j === i));
   document.querySelectorAll("[data-p]").forEach(p => p.hidden = +p.dataset.p !== i);
-  document.body.classList.toggle("dibuja", i === 1); document.body.classList.toggle("bloq", i === 2); document.body.classList.toggle("cabe", i === 3 || i === 5); if (i !== 3) dejarDeOir(); document.body.classList.toggle("sono", i === 4); prever(); pintar();
-  if (i !== 6 && real() && (x < 12 || y < 12 || x > AN - 12 || y > AL - 12)) { [x, y] = SALIDA; centro = [x, y]; prever() } // explorando se fue de la pantalla
+  document.body.classList.toggle("dibuja", i === 1); document.body.classList.toggle("bloq", i === 2); document.body.classList.toggle("cabe", i === 3 || i === 5 || i === 7); if (i !== 3) dejarDeOir(); document.body.classList.toggle("sono", i === 4); prever(); pintar();
+  if (i !== 6 && real() && (x < 12 || y < 12 || x > AN - 12 || y > AL - 12)) { mudar(...SALIDA, th); centro = [x, y]; prever() } // explorando se fue de la pantalla
   if (i === 1 && real() && lejos([x, y]) > limite()) { centro = [x, y]; aviso("El círculo ahora está alrededor de donde quedó Dash. Fijate que tenga ese lugar libre.") } // con la palanca o los bloques se fue del círculo
 }
 $("modos").onclick = e => { const b = e.target.closest("button"); if (b) elegir(+b.dataset.m) };
@@ -954,6 +1103,7 @@ $("conectar").hidden = !navigator.bluetooth;
 $("conectar").onclick = () => real() ? desconectar() : conectar();
 const conFlechas = () => { const d = k => teclas.has(k) ? 1 : 0; pal = { x: d("ArrowRight") - d("ArrowLeft"), y: d("ArrowDown") - d("ArrowUp") }; pintar() };
 addEventListener("keydown", e => {
+  if (e.target.id === "orden") return; // escribiendo una orden
   if (e.key === " ") { if (e.target.tagName === "SELECT") return; e.preventDefault(); if (!e.repeat) frenar(); return }
   if (!e.key.startsWith("Arrow") || e.target.tagName === "SELECT") return;
   const a = e.target.closest?.(".asa");
@@ -961,10 +1111,10 @@ addEventListener("keydown", e => {
   if (modo === 3) { e.preventDefault(); return mirarA(cab + 5 * ((e.key === "ArrowLeft") - (e.key === "ArrowRight")), alza + 5 * ((e.key === "ArrowUp") - (e.key === "ArrowDown"))) }
   if (modo === 0 && e.target.id !== "rapidez") { e.preventDefault(); if (!e.repeat) { teclas.add(e.key); conFlechas() } }
 });
-addEventListener("keyup", e => { if (e.key === " " && e.target.tagName !== "SELECT") e.preventDefault(); if (teclas.delete(e.key)) conFlechas() });
+addEventListener("keyup", e => { if (e.target.id === "orden") return; if (e.key === " " && e.target.tagName !== "SELECT") e.preventDefault(); if (teclas.delete(e.key)) conFlechas() });
 addEventListener("blur", () => { if (teclas.size) { teclas.clear(); conFlechas() } });
 addEventListener("pagehide", () => { if (!equipo) return; const fin = () => { try { equipo.gatt.disconnect() } catch {} }; if (real()) { soltarTodo(); enviar(FRENO, true).then(fin, fin) } else fin() });
-document.addEventListener("visibilitychange", () => { if (document.hidden && (real() || corriendo || siguiendo || explorando)) { soltarTodo(); aviso("Frenado porque saliste de la página.") } });
+document.addEventListener("visibilitychange", () => { if (document.hidden && (real() || corriendo || siguiendo || paseando())) { soltarTodo(); aviso("Frenado porque saliste de la página.") } });
 
 const inicial = lee("tres.prog", null);
 (Array.isArray(inicial) ? inicial : [{ t: "luces", v: "azul" }, { t: "repetir", v: 2, h: [{ t: "avanzar", v: 40 }] }, { t: "derecha", v: 90 }, { t: "avanzar", v: 50 }]).forEach(b => { const li = crear(b); if (li) prog.append(li) });
