@@ -122,7 +122,7 @@ ol{list-style:none;margin:0;padding:0}
       <h2>Efectos</h2><div class="fila" id="efectos"></div>
       <h2>Ojo</h2><div id="ojito"></div><div class="fila" id="ojofila"><button data-o="todo">Todo</button><button data-o="nada">Nada</button><button data-o="guino">Guiño</button></div>
       <label class="regla">Brillo del ojo<input type="range" id="brillo" min="0" max="255" step="15" value="255"></label><label class="regla">Luz de la cola<input type="range" id="cola" min="0" max="255" step="15" value="0"></label></section>
-    <section data-p="6"><div id="plano" hidden><h2>Dibujo del mapa</h2><img id="foto" alt="Plano aproximado de lo que recorrió Dash"><p class="ayuda">Para guardarlo, mantené apretado el dibujo o sacá una captura. Explorar otra vez lo reemplaza.</p></div><p class="ayuda">Dash pasea solo hasta 2 minutos, a 10 cm/s como mucho. Cuando siente algo, frena, lo marca en naranja, retrocede un poco y busca otro lado. Con el Dash real no sale del círculo rojo. <strong>No ve escalones ni desniveles</strong>, y las cosas muy finas o bajas puede chocarlas: quedate cerca para tocar FRENAR. El mapa es aproximado.</p></section>
+    <section data-p="6"><div id="plano" hidden><h2>Dibujo del mapa</h2><img id="foto" alt="Plano aproximado de lo que recorrió Dash"><p class="ayuda">Para guardarlo, mantené apretado el dibujo o sacá una captura. Explorar otra vez lo reemplaza.</p></div><p class="ayuda">Dash pasea solo, a 10 cm/s como mucho, y busca lugares donde todavía no pasó. Cuando siente algo, frena, lo marca en naranja y prueba por otro lado. Sin límite, sigue hasta que toques FRENAR; con círculo, para a los 2 minutos.</p><p class="ayuda"><strong>No ve escalones ni desniveles</strong>, y puede chocar cosas finas o bajas. Caminá cerca de Dash con el celular y la pantalla prendida: si se aleja mucho se corta el Bluetooth. El mapa es aproximado y se tuerce un poco más cuanto más recorre.</p></section>
   </div>
 </main>
 <div id="barra"><div class="in"><button id="ir" hidden></button><button id="frenar">FRENAR</button></div></div>
@@ -264,7 +264,7 @@ function vigilar() {
   if (movReal) { const m = problema() || (movReal.cm && algo(movReal.cm) ? donde(movReal.cm) : (siguiendo || explorando) && movReal.cm && saliendo(Math.sign(movReal.cm)) ? BORDE : null); if (m) movReal.fin(m) }
   else if (andando) { const m = problema(); if (m) { soltarTodo(); aviso("Frenó solo: " + min(m) + ".") } else if (sentido && algo(sentido)) chocar(sentido) }
 }
-const VERSION = 14, causa = e => { // Bluefy puede rechazar con un número o un texto, sin .message
+const VERSION = 15, causa = e => { // Bluefy puede rechazar con un número o un texto, sin .message
   if (e === undefined || e === null) return "sin detalle";
   if (typeof e !== "object") return "código " + e;
   const t = [e.name, e.message].filter(Boolean).join(": ");
@@ -292,7 +292,8 @@ function chocar(sen) {
 
 // ---- Lo que piden la palanca y el dibujo: [cm/s, grados/s], giro positivo = derecha ----
 let espacio = lee("tres.esp", 50), centro = [0, 0], recorto = false; if (![30, 50, 75, 0].includes(espacio)) espacio = 50;
-const radioLibre = () => espacio || (modo === 6 ? 75 : 0), limite = () => real() && radioLibre() ? radioLibre() - RADIO : Infinity, lejos = p => Math.hypot(p[0] - centro[0], p[1] - centro[1]); // al círculo se le resta el cuerpo de Dash
+let espacioExp = lee("tres.espexp", 0); if (![30, 50, 75, 0].includes(espacioExp)) espacioExp = 0;
+const radioLibre = () => modo === 6 ? espacioExp : espacio, limite = () => real() && radioLibre() ? radioLibre() - RADIO : Infinity, lejos = p => Math.hypot(p[0] - centro[0], p[1] - centro[1]); // al círculo se le resta el cuerpo de Dash
 const meter = p => { const l = lejos(p), m = limite(); if (l <= m) return p; recorto = true; return [centro[0] + (p[0] - centro[0]) * m / l, centro[1] + (p[1] - centro[1]) * m / l] };
 const BORDE = "Dash llegó al borde del espacio libre", saliendo = (sg = 1) => lejos([x, y]) > limite() + 4 && sg * (Math.cos(th * RAD) * (x - centro[0]) + Math.sin(th * RAD) * (y - centro[1])) > 0;
 // Pasa el dibujo a rectas que no se apartan más de 3 cm: menos vueltas para Dash
@@ -412,7 +413,7 @@ async function mandarCabeza() {
 const dondeMira = () => { const t = []; if (cab) t.push(Math.abs(cab) + "° a la " + (cab > 0 ? "izquierda" : "derecha")); if (alza) t.push(Math.abs(alza) + "° hacia " + (alza > 0 ? "arriba" : "abajo")); return t.join(", ") || "Mira al frente" };
 
 function empezar() {
-  soltarTodo(); ruta = []; puntos = []; rastro = []; $("plano").hidden = true; tapado = llego = false;
+  soltarTodo(); ruta = []; puntos = []; rastro = []; caja = null; $("plano").hidden = true; tapado = llego = false;
   [x, y, th] = real() ? [AN / 2, 90, -90] : [28, 122, -90]; centro = [x, y];
   aviso(real() ? "En la pantalla, arriba es hacia donde mira tu Dash." : "Llevá a Dash hasta la meta naranja."); prever(); pintar();
 }
@@ -423,7 +424,7 @@ function pintar() {
   document.querySelectorAll(".gira").forEach(b => b.classList.toggle("on", +b.dataset.gira === giraBot));
   $("ojo").style.left = `calc(50% - (50% - 32px) * ${cab / CAB_MAX})`; $("ojo").style.top = `calc(50% - (50% - 32px) * ${alza / (alza > 0 ? ARRIBA : ABAJO)})`; $("mira").textContent = dondeMira();
   $("rapidez").max = TOPE(); $("rapidez").value = VEL(); $("cuanto").textContent = VEL() + " cm/s"; $("rapidez").disabled = corriendo;
-  $("ir").hidden = [0, 3, 4, 5].includes(modo); $("vel").hidden = [3, 4, 5].includes(modo); $("lugar").hidden = modo !== 1 && modo !== 6; $("ir").textContent = modo === 1 ? "Seguir" : modo === 6 ? "Explorar" : "Empezar";
+  $("ir").hidden = [0, 3, 4, 5].includes(modo); $("vel").hidden = [3, 4, 5].includes(modo); $("lugar").hidden = modo !== 1 && modo !== 6; $("espacio").value = radioLibre(); $("ir").textContent = modo === 1 ? "Seguir" : modo === 6 ? "Explorar" : "Empezar";
   $("ir").disabled = modo === 6 ? explorando : modo === 1 ? !ruta.length || trazo !== null || siguiendo : corriendo || !$("prog").children.length;
   $("prog").inert = $("caja").inert = corriendo; $("borrar").disabled = corriendo || !$("prog").children.length;
 }
@@ -439,18 +440,20 @@ function dibujar() {
   g.strokeStyle = osc ? "#3c2f20" : "#dfbf88"; g.lineWidth = .7;
   for (let i = 15; i < AL; i += 15) { g.beginPath(); g.moveTo(0, i); g.lineTo(AN, i); g.stroke() }
   g.textAlign = "center";
+  const lente = modo === 6 && real() && rastro.length ? encuadre() : null, zoom = lente ? lente[0] : 1, grueso = Math.max(1, .45 / zoom);
   if (real()) { // regla de 50 cm: el piso real no tiene muebles dibujados
-    g.strokeStyle = g.fillStyle = osc ? "#fff" : "#4b2c00"; g.lineWidth = 1; g.beginPath(); g.moveTo(10, 137); g.lineTo(10, 141); g.lineTo(60, 141); g.lineTo(60, 137); g.stroke();
-    g.font = "600 8px system-ui"; g.fillText("50 cm", 35, 136);
+    g.strokeStyle = g.fillStyle = osc ? "#fff" : "#4b2c00"; g.lineWidth = 1; g.beginPath(); const larga = zoom < .4 ? 200 : 50, fin = 10 + larga * zoom; g.moveTo(10, 137); g.lineTo(10, 141); g.lineTo(fin, 141); g.lineTo(fin, 137); g.stroke();
+    g.font = "600 8px system-ui"; g.fillText(larga === 50 ? "50 cm" : "2 m", Math.max(20, (10 + fin) / 2), 134);
   } else {
     for (const [a, b, c, d, n] of MUEBLES) { g.fillStyle = osc ? "#8a5a34" : "#8f5a33"; g.beginPath(); g.rect(a, b, c, d); g.fill(); g.fillStyle = "#fff"; g.font = "600 8px system-ui"; g.fillText(n, a + c / 2, b + d / 2 + 3) }
     circ(...META, 13, "#f08a24"); circ(...META, 9, "#fff"); circ(...META, 5, "#f08a24");
     g.fillStyle = osc ? "#fff" : "#4b2c00"; g.font = "700 8.5px system-ui"; g.fillText("Meta", META[0], META[1] + 23);
   }
+  if (lente) { g.translate(AN / 2, AL / 2); g.scale(zoom, zoom); g.translate(-lente[1], -lente[2]) }
   if ((modo === 1 || modo === 6) && real() && radioLibre()) { g.strokeStyle = "#d6361f"; g.lineWidth = 1.4; g.beginPath(); g.arc(...centro, radioLibre(), 0, 7); g.stroke() }
   if (modo === 6) {
-    if (rastro.length > 1) { g.strokeStyle = osc ? "#7fb4ff" : "#0b5fd6"; g.lineWidth = 1.2; g.lineJoin = "round"; g.beginPath(); rastro.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.stroke() }
-    for (const p of puntos) { circ(...p, 3.6, "#f08a24"); circ(...p, 1.5, "#7a3c00") }
+    if (rastro.length > 1) { g.strokeStyle = osc ? "#7fb4ff" : "#0b5fd6"; g.lineWidth = 1.2 * grueso; g.lineJoin = "round"; g.beginPath(); rastro.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.stroke() }
+    for (const p of puntos) { circ(...p, 3.6 * grueso, "#f08a24"); circ(...p, 1.5 * grueso, "#7a3c00") }
   }
   if (ruta.length) {
     g.strokeStyle = osc ? "#7fb4ff" : "#0b5fd6"; g.lineWidth = 2.6; g.lineCap = g.lineJoin = "round"; g.setLineDash([5, 4]);
@@ -475,12 +478,15 @@ function dibujar() {
       g.fillStyle = "#0d2b33"; g.font = "700 9px system-ui"; g.fillText(e.v + " cm", mx, my + 3.2);
     }
   }
-  g.save(); g.translate(x, y); g.rotate(th * RAD);
+  g.save(); g.translate(x, y); g.scale(grueso, grueso); g.rotate(th * RAD);
   for (const [a, b] of [[-7.5, 0], [3.5, -6.8], [3.5, 6.8]]) { circ(a, b, 6.2, "#1f6f66"); circ(a, b, 5.6, "#45a698"); circ(a - 1.2, b - 1.2, 2, "#74c4b8") }
   if (tapado) { g.strokeStyle = "#d6361f"; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, 14, -.7, .7); g.stroke() }
   g.rotate(-cab * RAD); circ(0, -4.9, 1.7, enCss(luces.izq)); circ(0, 4.9, 1.7, enCss(luces.der)); circ(0, 0, 5.5, enCss(luces.cuello)); circ(0, 0, 4.7, "#3a8f86"); circ(3.2, 0, 3, "#f0582a"); circ(3.8, 0, 2, "#e9dcd6"); circ(4.3, 0, 1.2, "#12262c");
   g.restore();
 }
+let caja = null; // esquinas de lo recorrido
+const agrandar = p => { if (!caja) caja = [p[0], p[1], p[0], p[1]]; else caja = [Math.min(caja[0], p[0]), Math.min(caja[1], p[1]), Math.max(caja[2], p[0]), Math.max(caja[3], p[1])] };
+function encuadre() { const r = radioLibre(), [a, b, c, d] = caja || [x, y, x, y], m = 25; if (r) return [1, AN / 2, AL / 2]; return [Math.min(1, AN / (c - a + 2 * m), AL / (d - b + 2 * m)), (a + c) / 2, (b + d) / 2] }
 function simular(dt) {
   let v = 0, w = 0; const t = tramoSim;
   if (t) {
@@ -620,57 +626,83 @@ function hastaBorde(sg) { // cm que puede andar sin que el cuerpo salga del cír
   const a = x - centro[0], b = y - centro[1], p = sg * (a * Math.cos(th * RAD) + b * Math.sin(th * RAD)), q = p * p - (a * a + b * b - R * R);
   return q <= 0 ? 0 : Math.max(0, -p + Math.sqrt(q));
 }
+// Elige para dónde seguir: prueba 16 rumbos y prefiere el que lleva más lejos de lo ya recorrido y de los obstáculos marcados
+function rumboNuevo(evitar) { // evitar: grados alrededor de donde mira que no sirven. Devuelve cuánto girar, positivo = derecha
+  let mejor = null;
+  for (let i = 0; i < 16; i++) {
+    const giro = vuelta(i * 22.5); if (Math.abs(giro) < evitar) continue;
+    const a = (th + giro) * RAD, c = Math.cos(a), d = Math.sin(a), q = [x + c * 60, y + d * 60];
+    let cerca = 90; for (const p of rastro) cerca = Math.min(cerca, Math.hypot(p[0] - q[0], p[1] - q[1]));
+    let nota = cerca + Math.random() * 15 - Math.abs(giro) / 20;
+    for (const p of puntos) { const l = topar((p[0] - x) * c + (p[1] - y) * d, 0, 60); if (Math.hypot(x + c * l - p[0], y + d * l - p[1]) < 14) { nota -= 60 - l / 2; break } }
+    if (lejos(q) > limite()) nota -= 60;
+    if (!mejor || nota > mejor[0]) mejor = [nota, giro];
+  }
+  return mejor[1];
+}
+const novedad = () => { const q = [x + Math.cos(th * RAD) * 50, y + Math.sin(th * RAD) * 50]; let c = 90; for (const p of rastro) c = Math.min(c, Math.hypot(p[0] - q[0], p[1] - q[1])); return c };
+const MUDOS = "No llegan datos de los sensores", metros = () => { let t = 0; for (let i = 1; i < rastro.length; i++) t += Math.hypot(rastro[i][0] - rastro[i - 1][0], rastro[i][1] - rastro[i - 1][1]); return (t / 100).toFixed(1).replace(".", ",") };
 async function explorar() {
   soltarTodo();
   const m0 = problema(); if (real() && m0) return aviso("No se mueve: " + min(m0) + ".");
-  puntos = []; rastro = []; $("plano").hidden = true; tapado = false; if (real()) { x = AN / 2; y = AL / 2; th = -90 } centro = [x, y];
-  const yo = corrida, sigue = () => corrida === yo, fin = Date.now() + 120000, azar = (a, b) => a + Math.random() * (b - a); let seguidos = 0, motivo = null;
+  puntos = []; rastro = []; caja = null; $("plano").hidden = true; tapado = false; if (real()) { x = AN / 2; y = AL / 2; th = -90 } centro = [x, y];
+  const yo = corrida, sigue = () => corrida === yo, abierto = real() && !radioLibre(), fin = abierto ? Infinity : Date.now() + 120000, PASO = abierto ? 50 : 30; let seguidos = 0, motivo = null, pantalla = null;
   explorando = true; pintar();
-  while (Date.now() < fin) {
-    aviso("Explorando. Quedan " + segs((fin - Date.now()) / 1000) + ".");
-    const largo = Math.min(30, hastaBorde(1)), m = largo < 5 ? BORDE : await tramo(largo, 0); if (!sigue()) return;
-    let giro = 0;
-    if (!m) { seguidos = 0; if (Math.random() < .35) giro = azar(30, 80) * (Math.random() < .5 ? 1 : -1) }
-    else if (m === BORDE) giro = -vuelta(Math.atan2(centro[1] - y, centro[0] - x) / RAD - th) + azar(-35, 35);
-    else if (m === donde(1)) {
-      const dif = real() ? s.izquierda - s.derecha : 0, a = (th + (dif > 5 ? -20 : dif < -5 ? 20 : 0)) * RAD, r = RADIO + (real() ? 10 : ALCANCE);
-      puntos.push([x + Math.cos(a) * r, y + Math.sin(a) * r]);
-      if (++seguidos > 7) { motivo = "No encuentro por dónde salir"; break }
-      const atras = Math.min(8, hastaBorde(-1)), at = atras < 2 ? null : await tramo(-atras, 0); if (!sigue()) return;
-      if (at && at !== donde(-1) && at !== BORDE) { motivo = at; break }
-      giro = azar(60, 130) * (dif > 5 ? -1 : dif < -5 ? 1 : Math.random() < .5 ? 1 : -1);
-    } else { motivo = m; break }
-    if (giro) { const g = await tramo(0, vuelta(giro)); if (!sigue()) return; if (g) { motivo = g; break } }
-  }
-  explorando = false; tapado = false; corrida++; pintar();
-  aviso((motivo ? "Se detuvo: " + min(motivo) + ". " : "Terminó de explorar. ") + (puntos.length === 1 ? "Marcó 1 obstáculo." : "Marcó " + puntos.length + " obstáculos."));
+  try { navigator.wakeLock?.request("screen").then(w => { if (explorando && sigue()) pantalla = w; else w.release() }, () => {}) } catch {}
+  // Si los sensores se callan un momento, Dash ya frenó: espera hasta 6 segundos y sigue
+  const hacer = async (cm, g) => { const m = await tramo(cm, g); if (m !== MUDOS || !sigue()) return m; aviso("Perdí la señal de Dash. Acercate."); for (let i = 0; i < 60 && sigue(); i++) { await dormir(100); if (!problema()) return null } return m };
+  const girar = async g => { const m = await hacer(0, vuelta(-g)); return m };
+  try {
+    while (Date.now() < fin) {
+      aviso("Explorando. " + (abierto ? "Recorrió " + metros() + " m y marcó " + puntos.length + ". Para terminar, tocá FRENAR." : "Quedan " + segs((fin - Date.now()) / 1000) + "."));
+      const largo = Math.min(PASO, hastaBorde(1)), m = largo < 5 ? BORDE : await hacer(largo, 0); if (!sigue()) return;
+      let giro = 0;
+      if (!m) { seguidos = 0; if (novedad() < 25) giro = rumboNuevo(0) }
+      else if (m === BORDE) giro = vuelta(Math.atan2(centro[1] - y, centro[0] - x) / RAD - th) + Math.random() * 70 - 35;
+      else if (m === donde(1)) {
+        const dif = real() ? s.izquierda - s.derecha : 0, a = (th + (dif > 5 ? -20 : dif < -5 ? 20 : 0)) * RAD, r = RADIO + (real() ? 10 : ALCANCE), p = [x + Math.cos(a) * r, y + Math.sin(a) * r];
+        if (!puntos.some(q => Math.hypot(p[0] - q[0], p[1] - q[1]) < 5)) { puntos.push(p); agrandar(p) }
+        if (++seguidos > 12) { motivo = "No encuentro por dónde salir"; break }
+        const atras = Math.min(8, hastaBorde(-1)), at = atras < 2 ? null : await hacer(-atras, 0); if (!sigue()) return;
+        if (at && at !== donde(-1) && at !== BORDE) { motivo = at; break }
+        giro = seguidos > 4 ? 60 + Math.random() * 240 : rumboNuevo(45);
+      } else { motivo = m; break }
+      if (Math.abs(vuelta(giro)) > MIN_GIRO) { const g = await girar(giro); if (!sigue()) return; if (g) { motivo = g; break } }
+    }
+    explorando = false; tapado = false; corrida++; pintar();
+    aviso((motivo ? "Se detuvo: " + min(motivo) + ". " : "Terminó de explorar. ") + "Recorrió " + metros() + " m y marcó " + (puntos.length === 1 ? "1 obstáculo." : puntos.length + " obstáculos."));
+  } finally { pantalla?.release().catch(() => {}) }
 }
 let exploraba = false;
-setInterval(() => { if (exploraba && !explorando) hacerPlano(); exploraba = explorando; if (!explorando) return; const u = rastro[rastro.length - 1]; if (!u || Math.hypot(x - u[0], y - u[1]) > 3) rastro.push([x, y]) }, 150);
+setInterval(() => { if (exploraba && !explorando) hacerPlano(); exploraba = explorando; if (!explorando) return; const u = rastro[rastro.length - 1]; if (!u || Math.hypot(x - u[0], y - u[1]) > 4) { rastro.push([x, y]); agrandar([x, y]) } }, 150);
 
 // Plano en papel: lo que Dash recorrió con su ancho, y los obstáculos. Une los que están a menos de 25 cm, como si fueran la misma cosa
 function hacerPlano() {
   if (rastro.length < 2) return;
-  const todo = [...rastro, ...puntos], de = (f, i) => f(...todo.map(p => p[i])), x0 = de(Math.min, 0) - 22, y0 = de(Math.min, 1) - 22, an = Math.max(110, de(Math.max, 0) + 22 - x0), al = Math.max(70, de(Math.max, 1) + 22 - y0), pie = 34;
-  const k = 1100 / an, c = document.createElement("canvas"), d = c.getContext("2d"); c.width = 1100; c.height = Math.round((al + pie) * k); d.scale(k, k);
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const l of [rastro, puntos]) for (const p of l) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]) }
+  const tam = Math.max(x1 - x0, y1 - y0), mar = 22 + tam * .04, medioX = (x0 + x1) / 2, an = Math.max(110, x1 - x0 + 2 * mar, (y1 - y0 + 2 * mar) * .6), al = Math.max(an * .6, y1 - y0 + 2 * mar), u = an / 110, pie = 34 * u;
+  x0 = medioX - an / 2; y0 = (y0 + y1) / 2 - al / 2;
+  const k = 1200 / an, c = document.createElement("canvas"), d = c.getContext("2d"); c.width = 1200; c.height = Math.round((al + pie) * k); d.scale(k, k);
   d.fillStyle = "#fffdf6"; d.fillRect(0, 0, an, al + pie);
   d.save(); d.beginPath(); d.rect(0, 0, an, al); d.clip(); d.translate(-x0, -y0); d.lineCap = d.lineJoin = "round";
-  d.strokeStyle = "#e6e0cf"; d.lineWidth = .3; d.beginPath();
-  for (let i = Math.ceil(x0 / 10) * 10; i < x0 + an; i += 10) { d.moveTo(i, y0); d.lineTo(i, y0 + al) }
-  for (let i = Math.ceil(y0 / 10) * 10; i < y0 + al; i += 10) { d.moveTo(x0, i); d.lineTo(x0 + an, i) }
+  const cuadro = an > 400 ? 100 : an > 200 ? 50 : 10;
+  d.strokeStyle = "#e6e0cf"; d.lineWidth = .3 * u; d.beginPath();
+  for (let i = Math.ceil(x0 / cuadro) * cuadro; i < x0 + an; i += cuadro) { d.moveTo(i, y0); d.lineTo(i, y0 + al) }
+  for (let i = Math.ceil(y0 / cuadro) * cuadro; i < y0 + al; i += cuadro) { d.moveTo(x0, i); d.lineTo(x0 + an, i) }
   d.stroke();
-  const camino = () => { d.beginPath(); rastro.forEach((p, i) => i ? d.lineTo(...p) : d.moveTo(...p)); d.stroke() };
+  const camino = () => { d.beginPath(); rastro.forEach((p, i) => i ? d.lineTo(...p) : d.moveTo(...p)); d.stroke() }, gr = Math.max(3.2, 1.1 * u);
   d.strokeStyle = "#bfe6ee"; d.lineWidth = RADIO * 2; camino();
-  d.strokeStyle = "#0b7d94"; d.lineWidth = .7; d.setLineDash([2, 2]); camino(); d.setLineDash([]);
-  d.strokeStyle = d.fillStyle = "#3b2a1a"; d.lineWidth = 4;
-  puntos.forEach((p, i) => { d.beginPath(); d.arc(...p, 3.2, 0, 7); d.fill(); puntos.slice(i + 1).forEach(q => { if (Math.hypot(p[0] - q[0], p[1] - q[1]) < 25) { d.beginPath(); d.moveTo(...p); d.lineTo(...q); d.stroke() } }) });
-  const marca = (p, col, t, dy) => { d.fillStyle = col; d.beginPath(); d.arc(...p, 2.6, 0, 7); d.fill(); d.font = "700 5px system-ui"; d.textAlign = "center"; d.lineWidth = 1.4; d.strokeStyle = "#fffdf6"; d.strokeText(t, p[0], p[1] + dy); d.fillText(t, p[0], p[1] + dy) };
+  d.strokeStyle = "#0b7d94"; d.lineWidth = .4 * u; d.setLineDash([2 * u, 2 * u]); camino(); d.setLineDash([]);
+  d.strokeStyle = d.fillStyle = "#3b2a1a"; d.lineWidth = gr * 1.25;
+  puntos.forEach((p, i) => { d.beginPath(); d.arc(...p, gr, 0, 7); d.fill(); for (let j = i + 1; j < puntos.length; j++) { const q = puntos[j]; if (Math.hypot(p[0] - q[0], p[1] - q[1]) < 25) { d.beginPath(); d.moveTo(...p); d.lineTo(...q); d.stroke() } } });
+  const marca = (p, col, t, dy) => { d.fillStyle = col; d.beginPath(); d.arc(...p, 2.2 * u, 0, 7); d.fill(); d.font = `700 ${5 * u}px system-ui`; d.textAlign = "center"; d.lineWidth = 1.4 * u; d.strokeStyle = "#fffdf6"; d.strokeText(t, p[0], p[1] + dy * u); d.fillText(t, p[0], p[1] + dy * u) };
   marca(rastro[0], "#18803f", "Salida", -4.5); marca(rastro[rastro.length - 1], "#d6361f", "Final", 8);
-  d.restore();
-  d.fillStyle = "#0d2b33"; d.textAlign = "left"; d.font = "700 6px system-ui"; d.fillText("Mapa de Dash", 5, al + 9);
-  d.font = "4.4px system-ui"; d.fillText("Aproximado. " + (puntos.length === 1 ? "1 obstáculo." : puntos.length + " obstáculos."), 5, al + 16);
-  d.strokeStyle = "#0d2b33"; d.lineWidth = .8; d.beginPath(); d.moveTo(an - 25, al + 11); d.lineTo(an - 25, al + 14); d.lineTo(an - 5, al + 14); d.lineTo(an - 5, al + 11); d.stroke(); d.textAlign = "center"; d.fillText("20 cm", an - 15, al + 10);
-  d.textAlign = "left"; [["#bfe6ee", "Por acá pasó"], ["#3b2a1a", "Acá sintió algo"]].forEach(([col, t], i) => { d.fillStyle = col; d.beginPath(); d.arc(8 + i * 42, al + 25, 3, 0, 7); d.fill(); d.fillStyle = "#0d2b33"; d.fillText(t, 13 + i * 42, al + 26.5) });
+  d.restore(); d.translate(0, al); d.scale(u, u);
+  d.fillStyle = "#0d2b33"; d.textAlign = "left"; d.font = "700 6px system-ui"; d.fillText("Mapa de Dash", 5, 9);
+  d.font = "4.4px system-ui"; d.fillText("Aproximado. " + metros() + " m, " + (puntos.length === 1 ? "1 obstáculo." : puntos.length + " obstáculos."), 5, 16);
+  const regla = [1000, 500, 200, 100, 50, 20].find(n => n / u <= 26) || 20, lr = regla / u;
+  d.strokeStyle = "#0d2b33"; d.lineWidth = .8; d.beginPath(); d.moveTo(105 - lr, 11); d.lineTo(105 - lr, 14); d.lineTo(105, 14); d.lineTo(105, 11); d.stroke(); d.textAlign = "center"; d.fillText(regla < 100 ? regla + " cm" : regla / 100 + " m", 105 - lr / 2, 10);
+  d.textAlign = "left"; [["#bfe6ee", "Por acá pasó"], ["#3b2a1a", "Acá sintió algo"]].forEach(([col, t], i) => { d.fillStyle = col; d.beginPath(); d.arc(8 + i * 42, 25, 3, 0, 7); d.fill(); d.fillStyle = "#0d2b33"; d.fillText(t, 13 + i * 42, 26.5) });
   $("foto").src = c.toDataURL("image/png"); $("plano").hidden = false;
 }
 
@@ -695,8 +727,7 @@ $("rapidez").oninput = e => { rapidez = +e.target.value; guarda("tres.vel", rapi
 
 // ---- Dibujar ----
 const enPiso = e => { const r = cv.getBoundingClientRect(); return meter([topar((e.clientX - r.left) / r.width * AN, 0, AN), topar((e.clientY - r.top) / r.height * AL, 0, AL)]) };
-$("espacio").value = espacio;
-$("espacio").onchange = e => { espacio = +e.target.value; guarda("tres.esp", espacio); if (real()) { soltarTodo(); ruta = []; pintar(); aviso(radioLibre() ? "Dash no sale del círculo rojo." + (espacio ? "" : " Para explorar, el máximo es 75 cm.") : "Sin límite: mirá bien el final antes de tocar Seguir.") } };
+$("espacio").onchange = e => { const n = +e.target.value; if (modo === 6) guarda("tres.espexp", espacioExp = n); else guarda("tres.esp", espacio = n); if (real()) { soltarTodo(); ruta = []; pintar(); aviso(radioLibre() ? "Dash no sale del círculo rojo." : modo === 6 ? "Sin límite: explora hasta que toques FRENAR." : "Sin límite: mirá bien el final antes de tocar Seguir.") } };
 cv.onpointerdown = e => { if (modo !== 1) return; if (siguiendo) soltarTodo(); cv.setPointerCapture(e.pointerId); trazo = e.pointerId; recorto = false; ruta = [enPiso(e)]; pintar() };
 cv.onpointermove = e => { if (trazo !== e.pointerId) return; const p = enPiso(e), u = ruta[ruta.length - 1]; if (u && Math.hypot(p[0] - u[0], p[1] - u[1]) > 4) { ruta.push(p); pintar() } };
 cv.onpointerup = cv.onpointercancel = e => { if (trazo === null || e.pointerId !== trazo) return; const p = enPiso(e), u = ruta[ruta.length - 1]; if (e.type === "pointerup" && u && Math.hypot(p[0] - u[0], p[1] - u[1]) > .5) ruta.push(p); trazo = null; enderezar(); pintar(); contarCamino() }; // guarda justo donde se levantó el dedo
@@ -802,7 +833,9 @@ async function correr() {
 function cortado() {
   car = null; const m = movReal; movReal = null; if (m) clearTimeout(m.r); andando = false;
   cola.forEach(t => t.mal(new Error("se cortó el Bluetooth"))); cola = [];
-  empezar(); aviso("Se cortó la conexión con Dash. Volvió el simulador.");
+  const r = rastro, p = puntos, salvar = explorando && r.length > 1;
+  empezar(); if (salvar) { rastro = r; puntos = p; hacerPlano(); rastro = []; puntos = [] }
+  aviso("Se cortó la conexión con Dash. " + (salvar ? "El dibujo de lo que recorrió quedó en Explorar." : "Volvió el simulador."));
 }
 // Formas de pedir la lista de equipos. Si una falla al instante, se prueba la siguiente
 const FORMAS = [
